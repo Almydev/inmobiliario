@@ -2,22 +2,68 @@
   "numero": "ALM-2026-002",
   "fecha": "2026-10-21",
   "vigenciaDias": 30,
-  "cliente": { "nombre": "Soluciones Inmobiliarias 360", "detalle": "Empresa · Destinatario de la propuesta" },
+  "cliente": {
+    "nombre": "Soluciones Inmobiliarias 360",
+    "detalle": "Empresa · Destinatario de la propuesta"
+  },
   "proveedor": {
     "nombre": "Deimer Darío Lara Rangel",
-    "lineas": ["CC 1.128.402.628 de Medellín · Medellín, Colombia", "Celular: 300 753 6853"],
+    "lineas": [
+      "CC 1.128.402.628 de Medellín · Medellín, Colombia",
+      "Celular: 300 753 6853"
+    ],
     "web": "www.almydev.com"
   },
   "objeto": "Desarrollo de <b>software a la medida</b> para la empresa <b>Soluciones Inmobiliarias 360</b>: un sistema web para la gestión de cartera de arrendamientos, cuentas de cobro a inquilinos, comprobantes de egreso a propietarios y cuadre de banco, mediante una propuesta de <b>modularización</b> que permite entregar valor por etapas, cada una validada por la gerencia.",
   "modulos": [
-    { "nombre": "Acceso, usuarios y roles", "detalle": "Inicio de sesión seguro, gestión de usuarios, roles y cambio de contraseña.", "valor": 800000 },
-    { "nombre": "Propietarios", "detalle": "Registro y administración de propietarios y sus datos de pago.", "valor": 800000 },
-    { "nombre": "Inquilinos", "detalle": "Registro y administración de inquilinos y sus datos de contacto.", "valor": 800000 },
-    { "nombre": "Inmuebles", "detalle": "Inmuebles con canon de arrendamiento y porcentaje de administración.", "valor": 800000 },
-    { "nombre": "Cuentas de cobro", "detalle": "Generación de cuentas de cobro a inquilinos, PDF y envío por correo.", "valor": 800000 },
-    { "nombre": "Cartera y panel de inicio", "detalle": "Seguimiento de cartera por rangos de mora, alertas e indicadores del mes.", "valor": 800000 },
-    { "nombre": "Comprobantes de egreso", "detalle": "Comprobantes de pago a propietarios, PDF y envío por correo.", "valor": 800000 },
-    { "nombre": "Cuadre de banco", "detalle": "Conciliación de movimientos bancarios contra cuentas de cobro y egresos.", "valor": 800000 }
+    {
+      "nombre": "Acceso, usuarios y roles",
+      "detalle": "Inicio de sesión seguro, gestión de usuarios, roles y cambio de contraseña.",
+      "valorLista": 800000,
+      "valor": 250000
+    },
+    {
+      "nombre": "Propietarios",
+      "detalle": "Registro y administración de propietarios y sus datos de pago.",
+      "valorLista": 800000,
+      "valor": 250000
+    },
+    {
+      "nombre": "Inquilinos",
+      "detalle": "Registro y administración de inquilinos y sus datos de contacto.",
+      "valorLista": 800000,
+      "valor": 250000
+    },
+    {
+      "nombre": "Inmuebles",
+      "detalle": "Inmuebles con canon de arrendamiento y porcentaje de administración.",
+      "valorLista": 800000,
+      "valor": 250000
+    },
+    {
+      "nombre": "Cuentas de cobro",
+      "detalle": "Generación de cuentas de cobro a inquilinos, PDF y envío por correo.",
+      "valorLista": 800000,
+      "valor": 250000
+    },
+    {
+      "nombre": "Cartera y panel de inicio",
+      "detalle": "Seguimiento de cartera por rangos de mora, alertas e indicadores del mes.",
+      "valorLista": 800000,
+      "valor": 250000
+    },
+    {
+      "nombre": "Comprobantes de egreso",
+      "detalle": "Comprobantes de pago a propietarios, PDF y envío por correo.",
+      "valorLista": 800000,
+      "valor": 250000
+    },
+    {
+      "nombre": "Cuadre de banco",
+      "detalle": "Conciliación de movimientos bancarios contra cuentas de cobro y egresos.",
+      "valorLista": 800000,
+      "valor": 250000
+    }
   ],
   "totalEtiqueta": "Total desarrollo a la medida (sin IVA)",
   "mensual": {
@@ -33,5 +79,16 @@
   "pagos": [
     "Por cada módulo: <b>50% de anticipo</b> al inicio y <b>50% contra entrega y aprobación</b> del módulo.",
     "La administración mensual se factura mes vencido."
+  ],
+  "descuento": "Valor con descuento especial por módulo. Este valor corresponde <b>únicamente al desarrollo del código</b> (programación, pruebas y entrega del módulo). <b>La implementación y puesta en producción se contratan por aparte</b> y no están incluidas en estos valores.",
+  "costosTitulo": "Implementación y costos de operación (no incluidos)",
+  "costosIntro": "Para que la aplicación funcione en producción se requiere contratar servicios de terceros y realizar el despliegue. Estos costos <b>no hacen parte del valor del código</b> y se cotizan o asumen por aparte, según los planes que se elijan:",
+  "costos": [
+    "<b>Dominio:</b> registro y renovación anual del dominio web de la aplicación (por ejemplo, inmobiliarias360.com).",
+    "<b>Base de datos:</b> servicio de base de datos en la nube (PostgreSQL), con plan acorde al volumen de información y a las copias de seguridad requeridas.",
+    "<b>Hosting y servidores:</b> alojamiento del servicio de la aplicación (backend) y de la interfaz web (frontend), con cobro mensual o anual del proveedor.",
+    "<b>Correo electrónico:</b> servicio de envío de correos para cuentas de cobro y comprobantes de egreso con PDF adjunto.",
+    "<b>Despliegue e implementación:</b> configuración de ambientes, variables y credenciales, certificado de seguridad (SSL), conexión del dominio, carga inicial de datos, pruebas en producción y acompañamiento de puesta en marcha. Se cotiza como servicio independiente.",
+    "Los servicios de terceros se contratan <b>a nombre del cliente</b> y se facturan directamente por cada proveedor; Almydev puede encargarse de su configuración y administración."
   ]
 }

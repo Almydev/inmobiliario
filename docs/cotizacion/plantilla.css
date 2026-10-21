@@ -32,7 +32,7 @@ th.der, td.der { text-align: right; }
 td { padding: 1.7mm 3mm; border-bottom: 0.3mm solid var(--linea); vertical-align: middle; }
 tr.fila:nth-child(even) td { background: var(--zebra); }
 td.n { width: 9mm; font: var(--rol-cifra); }
-td.v { width: 36mm; font: var(--rol-cifra); white-space: nowrap; }
+td.v { width: 30mm; font: var(--rol-cifra); white-space: nowrap; }
 td .m { font: var(--rol-cuerpo-fuerte); }
 td .d { font: var(--rol-detalle); color: var(--suave); }
 tr.total td { border-top: 0.5mm solid var(--azul); background: var(--zebra); font: var(--rol-cifra-total); }
@@ -42,7 +42,9 @@ ul { margin: 0; padding-left: 5mm; }
 li { margin-bottom: 1.5mm; }
 .nota { border: 0.3mm solid var(--azul); background: #eef5ff; border-radius: 2.5mm; padding: 3.5mm 4.5mm; margin-top: 5mm; }
 
-.firmas { display: grid; grid-template-columns: 1fr 1fr; gap: 12mm; margin-top: 24mm; text-align: center; }
+.firmas { display: grid; grid-template-columns: 1fr 1fr; gap: 12mm; margin-top: 16mm; text-align: center; }
 .firmas > div { border-top: 0.4mm solid var(--navy); padding-top: 2mm; }
 .firmas .nom { font: var(--rol-cuerpo-fuerte); }
 .firmas .sub { font: var(--rol-detalle); color: var(--suave); }
+td.lista, .lista { color: var(--suave); text-decoration: line-through; }
+th { white-space: nowrap; }
