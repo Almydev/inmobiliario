@@ -16,11 +16,22 @@ const [a, m, d] = datos.fecha.split('-').map(Number)
 const fechaLarga = `${String(d).padStart(2, '0')} de ${MESES[m - 1]} de ${a}`
 const total = datos.modulos.reduce((s, x) => s + x.valor, 0)
 const totalLista = datos.modulos.reduce((s, x) => s + x.valorLista, 0)
+const pct = (1 - datos.modulos[0].valor / datos.modulos[0].valorLista) * 100
+const pctTxt = (Math.round(pct * 100) / 100).toLocaleString('es-CO') + ' %'
+const pctCorto = Math.round(pct) + ' %'
+const ahorro = totalLista - total
+const costos = datos.costos
+const totalMensual = costos.reduce((s, x) => s + (x.mensual || 0), 0)
+const totalUnico = costos.filter((x) => x.periodicidad === 'Pago único').reduce((s, x) => s + x.valor, 0)
+const valorOGratis = (n) => (n === 0 ? 'Gratis' : cop(n))
+const filasCostos = costos
+  .map((x) => `<tr class="fila"><td><div class="m">${x.nombre}</div><div class="d">${x.detalle}</div></td><td class="per">${x.periodicidad}</td><td class="der v">${valorOGratis(x.valor)}</td><td class="der v">${x.mensual == null ? '—' : valorOGratis(x.mensual)}</td></tr>`)
+  .join('')
 const c = datos.cliente.nombre
 const p = datos.proveedor
 
 const filas = datos.modulos
-  .map((x, i) => `<tr class="fila"><td class="n">${i + 1}</td><td><div class="m">${x.nombre}</div><div class="d">${x.detalle}</div></td><td class="der v lista">${cop(x.valorLista)}</td><td class="der v">${cop(x.valor)}</td></tr>`)
+  .map((x, i) => `<tr class="fila"><td class="n">${i + 1}</td><td><div class="m">${x.nombre}</div><div class="d">${x.detalle}</div></td><td class="der v lista">${cop(x.valorLista)}</td><td class="der v">${cop(x.valor)}<span class="desc">−${pctCorto}</span></td></tr>`)
   .join('')
 const lista = (xs) => `<ul>${xs.map((x) => `<li>${x}</li>`).join('')}</ul>`
 const marca = '<img class="marca-agua" src="../img/logo-almydev.png" alt="">'
@@ -37,20 +48,25 @@ const html = `<!doctype html><html lang="es"><head><meta charset="utf-8"><title>
   <h2>1. Objeto de la cotización</h2><p>${datos.objeto}</p>
   <h2>2. Módulos propuestos</h2>
   <table><thead><tr><th>#</th><th>Módulo</th><th class="der">Valor lista</th><th class="der">Con descuento</th></tr></thead><tbody>${filas}
-  <tr class="total"><td colspan="2">${datos.totalEtiqueta}</td><td class="der lista">${cop(totalLista)}</td><td class="der">${cop(total)}</td></tr></tbody></table>
+  <tr class="total"><td colspan="2">${datos.totalEtiqueta}</td><td class="der lista">${cop(totalLista)}</td><td class="der">${cop(total)}</td></tr>
+  <tr class="ahorro"><td colspan="4">Descuento aplicado: <b>${pctTxt}</b> · Ahorro total de <b>${cop(ahorro)}</b> frente al valor de lista</td></tr></tbody></table>
 </section>
 <section class="pagina">${marca}
   <div class="nota" style="margin-top:0">${datos.descuento}</div>
-  <h2>3. ${datos.costosTitulo}</h2><p>${datos.costosIntro}</p>${lista(datos.costos)}
+  <h2>3. ${datos.costosTitulo}</h2><p>${datos.costosIntro}</p>
+  <table><thead><tr><th>Concepto</th><th>Periodicidad</th><th class="der">Valor promedio</th><th class="der">Mensual aprox.</th></tr></thead><tbody>${filasCostos}
+  <tr class="total"><td colspan="2">Operación mensual estimada (sin despliegue)</td><td></td><td class="der">${cop(totalMensual)}</td></tr>
+  <tr class="total"><td colspan="2">Despliegue e implementación (pago único)</td><td></td><td class="der">${cop(totalUnico)}</td></tr></tbody></table>
+  <p class="pie">${datos.costosNota}</p>
   <h2>4. Administración y mantenimiento mensual</h2>
   <table><thead><tr><th>Servicio recurrente</th><th class="der">Valor mensual</th></tr></thead><tbody><tr><td>${datos.mensual.nombre}</td><td class="der v">${cop(datos.mensual.valor)}</td></tr></tbody></table>
   <p style="margin-top:3mm">Este servicio incluye: ${datos.mensual.incluye}</p>
-  <h2>5. Metodología y entregas</h2>${lista(datos.metodologia)}
-  <h2>6. Condiciones de pago</h2>${lista(datos.pagos)}
-  <div class="nota"><b>Nota:</b> los valores no incluyen IVA y se mantienen vigentes durante ${datos.vigenciaDias} días a partir de la fecha de esta cotización. Las condiciones de pago se acuerdan al momento de la aprobación de la cotización.</div>
 </section>
 <section class="pagina">${marca}
-  <h2 style="margin-top:0">7. Aceptación</h2><p>Al firmar la presente cotización, <b>${c}</b> acepta el alcance, los valores y las condiciones aquí descritas.</p>
+  <h2 style="margin-top:0">5. Metodología y entregas</h2>${lista(datos.metodologia)}
+  <h2>6. Condiciones de pago</h2>${lista(datos.pagos)}
+  <div class="nota"><b>Nota:</b> los valores no incluyen IVA y se mantienen vigentes durante ${datos.vigenciaDias} días a partir de la fecha de esta cotización. Las condiciones de pago se acuerdan al momento de la aprobación de la cotización.</div>
+  <h2>7. Aceptación</h2><p>Al firmar la presente cotización, <b>${c}</b> acepta el alcance, los valores y las condiciones aquí descritas.</p>
   <div class="firmas"><div><div class="nom">${c}</div><div class="sub">Firma del cliente · Cargo</div></div><div><div class="nom">ALMYDEV</div><div class="sub">${p.nombre} · Desarrollador</div></div></div>
 </section></body></html>`
 

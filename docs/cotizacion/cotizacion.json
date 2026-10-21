@@ -82,13 +82,50 @@
   ],
   "descuento": "Valor con descuento especial por módulo. Este valor corresponde <b>únicamente al desarrollo del código</b> (programación, pruebas y entrega del módulo). <b>La implementación y puesta en producción se contratan por aparte</b> y no están incluidas en estos valores.",
   "costosTitulo": "Implementación y costos de operación (no incluidos)",
-  "costosIntro": "Para que la aplicación funcione en producción se requiere contratar servicios de terceros y realizar el despliegue. Estos costos <b>no hacen parte del valor del código</b> y se cotizan o asumen por aparte, según los planes que se elijan:",
+  "costosIntro": "Para que la aplicación funcione en producción se requiere contratar servicios de terceros y realizar el despliegue. Estos costos <b>no hacen parte del valor del código</b>. A continuación se estiman <b>valores promedio de referencia</b> para que el cliente pueda proyectar su inversión:",
   "costos": [
-    "<b>Dominio:</b> registro y renovación anual del dominio web de la aplicación (por ejemplo, inmobiliarias360.com).",
-    "<b>Base de datos:</b> servicio de base de datos en la nube (PostgreSQL), con plan acorde al volumen de información y a las copias de seguridad requeridas.",
-    "<b>Hosting y servidores:</b> alojamiento del servicio de la aplicación (backend) y de la interfaz web (frontend), con cobro mensual o anual del proveedor.",
-    "<b>Correo electrónico:</b> servicio de envío de correos para cuentas de cobro y comprobantes de egreso con PDF adjunto.",
-    "<b>Despliegue e implementación:</b> configuración de ambientes, variables y credenciales, certificado de seguridad (SSL), conexión del dominio, carga inicial de datos, pruebas en producción y acompañamiento de puesta en marcha. Se cotiza como servicio independiente.",
-    "Los servicios de terceros se contratan <b>a nombre del cliente</b> y se facturan directamente por cada proveedor; Almydev puede encargarse de su configuración y administración."
-  ]
+    {
+      "nombre": "Dominio web (.com)",
+      "detalle": "Registro y renovación anual de la dirección de la aplicación.",
+      "periodicidad": "Anual",
+      "valor": 70000,
+      "mensual": 5833
+    },
+    {
+      "nombre": "Base de datos en la nube",
+      "detalle": "PostgreSQL administrado, con respaldos y plan acorde al volumen de datos.",
+      "periodicidad": "Mensual",
+      "valor": 80000,
+      "mensual": 80000
+    },
+    {
+      "nombre": "Hosting del servicio (backend)",
+      "detalle": "Servidor que ejecuta la lógica de la aplicación, disponible 24/7.",
+      "periodicidad": "Mensual",
+      "valor": 30000,
+      "mensual": 30000
+    },
+    {
+      "nombre": "Hosting de la interfaz (frontend)",
+      "detalle": "Publicación de la interfaz web; el plan gratuito es suficiente al inicio.",
+      "periodicidad": "Mensual",
+      "valor": 0,
+      "mensual": 0
+    },
+    {
+      "nombre": "Envío de correos",
+      "detalle": "Cuentas de cobro y comprobantes con PDF adjunto; plan gratuito hasta ~3.000 correos/mes.",
+      "periodicidad": "Mensual",
+      "valor": 0,
+      "mensual": 0
+    },
+    {
+      "nombre": "Despliegue e implementación",
+      "detalle": "Configuración de ambientes y credenciales, SSL, conexión del dominio, carga inicial de datos, pruebas en producción y puesta en marcha.",
+      "periodicidad": "Pago único",
+      "valor": 500000,
+      "mensual": null
+    }
+  ],
+  "costosNota": "Valores promedio en pesos colombianos, sujetos al plan elegido, al proveedor y a la tasa de cambio (la mayoría se cobra en dólares). Los servicios de terceros se contratan <b>a nombre del cliente</b> y los factura directamente cada proveedor; Almydev puede encargarse de su configuración y administración."
 }
