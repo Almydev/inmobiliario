@@ -58,3 +58,4 @@ td { padding-top: 1.3mm; padding-bottom: 1.3mm; }
 td.v { width: 27mm; } td.n { width: 7mm; }
 .firmas { margin-top: 12mm; break-inside: avoid; } h2 { break-after: avoid; } .pagina { min-height: 0; } ul { margin-bottom: 0; }
 @page { margin: 11mm 16mm 10mm; } h2 { margin-top: 4mm; } .firmas { margin-top: 9mm; }
+.firmas { margin-top: 6mm; } li { margin-bottom: 1mm; } .nota { margin-top: 3mm; padding: 2.5mm 4.5mm; }

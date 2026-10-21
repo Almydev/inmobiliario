@@ -2,8 +2,9 @@
  * Unica fuente de verdad: cualquier cambio de letra, tamano o peso se hace AQUI
  * y se propaga a todo el documento. La plantilla no declara fuentes por su cuenta.
  *
- * Fuente: Inter (SIL Open Font License 1.1, uso comercial libre), autoalojada
- * en ./fuentes para que el PDF no dependa de internet ni de lo instalado en el equipo.
+ * Fuente: Segoe UI, la misma de la cotizacion de La Rivera Spa. Es una fuente del sistema
+ * (viene con Windows) y su licencia no permite redistribuirla, por eso NO se copia al repo:
+ * se toma del equipo que genera el PDF. Si no estuviera, cae a Inter (OFL), autoalojada en ./fuentes.
  */
 @font-face {
   font-family: "Inter";
@@ -15,15 +16,15 @@
 
 :root {
   /* Familias */
-  --fuente-texto: "Inter", "Segoe UI", Arial, sans-serif;
+  --fuente-texto: "Segoe UI", "Inter", Arial, sans-serif;
   --fuente-cifras: var(--fuente-texto);
 
   /* Escala de tamanos (pt: se imprime) */
-  --t-xs: 7.5pt;
-  --t-sm: 8.5pt;
-  --t-base: 9.5pt;
-  --t-md: 10.5pt;
-  --t-lg: 13pt;
+  --t-xs: 8pt;
+  --t-sm: 9pt;
+  --t-base: 10pt;
+  --t-md: 11pt;
+  --t-lg: 14pt;
 
   /* Pesos */
   --peso-normal: 400;
@@ -32,9 +33,9 @@
   --peso-fuerte: 700;
 
   /* Interlineado y tracking */
-  --interlineado: 1.5;
+  --interlineado: 1.45;
   --interlineado-compacto: 1.3;
-  --tracking-mayus: 0.06em;
+  --tracking-mayus: 0.03em;
 
   /* Roles: cada elemento del documento usa solo uno de estos */
   --rol-titulo-doc: var(--peso-fuerte) var(--t-lg) / var(--interlineado-compacto) var(--fuente-texto);
