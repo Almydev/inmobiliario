@@ -48,3 +48,11 @@ li { margin-bottom: 1.5mm; }
 .firmas .sub { font: var(--rol-detalle); color: var(--suave); }
 td.lista, .lista { color: var(--suave); text-decoration: line-through; }
 th { white-space: nowrap; }
+.desc { display: inline-block; margin-left: 2mm; padding: 0.4mm 1.6mm; border-radius: 1.5mm; background: #dcf5e7; color: #0a7a3d; font: var(--rol-etiqueta); }
+tr.ahorro td { background: #eaf8f0; color: #0a7a3d; font: var(--rol-cuerpo); text-align: center; border-bottom: none; }
+td.per { font: var(--rol-detalle); color: var(--suave); white-space: nowrap; }
+.pie { font: var(--rol-detalle); color: var(--suave); margin-top: 2mm; }
+.pagina .caja { min-height: 0; }
+td { padding-top: 1.3mm; padding-bottom: 1.3mm; }
+.desc { margin-left: 1.5mm; padding: 0.3mm 1.2mm; font-size: var(--t-xs); }
+td.v { width: 27mm; } td.n { width: 7mm; }
