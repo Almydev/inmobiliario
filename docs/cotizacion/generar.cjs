@@ -54,9 +54,12 @@ const html = `<!doctype html><html lang="es"><head><meta charset="utf-8"><title>
   <table><thead><tr><th>Servicio recurrente</th><th class="der">Valor mensual</th></tr></thead><tbody><tr><td>${datos.mensual.nombre}</td><td class="der v">${cop(datos.mensual.valor)}</td></tr></tbody></table>
   <p style="margin-top:3mm">Este servicio incluye: ${datos.mensual.incluye}</p>
   <h2>5. Metodología y entregas</h2>${lista(datos.metodologia)}
-  <h2>6. Condiciones de pago</h2>${lista(datos.pagos)}
+</section>
+<section class="pagina">${marca}
+  <h2 style="margin-top:0">6. Garantía y alcance</h2>${lista(datos.garantia)}
+  <h2>7. Condiciones de pago</h2>${lista(datos.pagos)}
   <div class="nota"><b>Nota:</b> los valores no incluyen IVA y se mantienen vigentes durante ${datos.vigenciaDias} días a partir de la fecha de esta cotización. Las condiciones de pago se acuerdan al momento de la aprobación de la cotización.</div>
-  <h2>7. Aceptación</h2><p>Al firmar la presente cotización, <b>${c}</b> acepta el alcance, los valores y las condiciones aquí descritas.</p>
+  <h2>8. Aceptación</h2><p>Al firmar la presente cotización, <b>${c}</b> acepta el alcance, los valores y las condiciones aquí descritas.</p>
   <div class="firmas"><div><div class="nom">${c}</div><div class="sub">Firma del cliente · Cargo</div></div><div><div class="nom">ALMYDEV</div><div class="sub">${p.nombre} · Desarrollador</div></div></div>
 </section></body></html>`
 
