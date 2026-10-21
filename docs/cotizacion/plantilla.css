@@ -56,3 +56,5 @@ td.per { font: var(--rol-detalle); color: var(--suave); white-space: nowrap; }
 td { padding-top: 1.3mm; padding-bottom: 1.3mm; }
 .desc { margin-left: 1.5mm; padding: 0.3mm 1.2mm; font-size: var(--t-xs); }
 td.v { width: 27mm; } td.n { width: 7mm; }
+.firmas { margin-top: 12mm; break-inside: avoid; } h2 { break-after: avoid; } .pagina { min-height: 0; } ul { margin-bottom: 0; }
+@page { margin: 11mm 16mm 10mm; } h2 { margin-top: 4mm; } .firmas { margin-top: 9mm; }

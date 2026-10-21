@@ -67,9 +67,9 @@
   ],
   "totalEtiqueta": "Total desarrollo a la medida (sin IVA)",
   "mensual": {
-    "nombre": "Administración y mantenimiento de la aplicación",
-    "valor": 200000,
-    "incluye": "solución de bugs, administración de la aplicación y atención de las actividades que se presenten en producción."
+    "nombre": "Administración fija mensual de la aplicación",
+    "valor": 250000,
+    "incluye": "solución de bugs, administración de la aplicación y atención de las actividades en producción. Cubre además la <b>operación mensual de la infraestructura</b> (base de datos, hosting, correo y renovación del dominio), sin costos adicionales de terceros mientras el servicio esté vigente."
   },
   "metodologia": [
     "Entregas <b>por módulos</b>, desarrolladas a la medida de los procesos del cliente.",
@@ -81,51 +81,18 @@
     "La administración mensual se factura mes vencido."
   ],
   "descuento": "Valor con descuento especial por módulo. Este valor corresponde <b>únicamente al desarrollo del código</b> (programación, pruebas y entrega del módulo). <b>La implementación y puesta en producción se contratan por aparte</b> y no están incluidas en estos valores.",
-  "costosTitulo": "Implementación y costos de operación (no incluidos)",
-  "costosIntro": "Para que la aplicación funcione en producción se requiere contratar servicios de terceros y realizar el despliegue. Estos costos <b>no hacen parte del valor del código</b>. A continuación se estiman <b>valores promedio de referencia</b> para que el cliente pueda proyectar su inversión:",
-  "costos": [
-    {
-      "nombre": "Dominio web (.com)",
-      "detalle": "Registro y renovación anual de la dirección de la aplicación.",
-      "periodicidad": "Anual",
-      "valor": 70000,
-      "mensual": 5833
-    },
-    {
-      "nombre": "Base de datos en la nube",
-      "detalle": "PostgreSQL administrado, con respaldos y plan acorde al volumen de datos.",
-      "periodicidad": "Mensual",
-      "valor": 80000,
-      "mensual": 80000
-    },
-    {
-      "nombre": "Hosting del servicio (backend)",
-      "detalle": "Servidor que ejecuta la lógica de la aplicación, disponible 24/7.",
-      "periodicidad": "Mensual",
-      "valor": 30000,
-      "mensual": 30000
-    },
-    {
-      "nombre": "Hosting de la interfaz (frontend)",
-      "detalle": "Publicación de la interfaz web; el plan gratuito es suficiente al inicio.",
-      "periodicidad": "Mensual",
-      "valor": 0,
-      "mensual": 0
-    },
-    {
-      "nombre": "Envío de correos",
-      "detalle": "Cuentas de cobro y comprobantes con PDF adjunto; plan gratuito hasta ~3.000 correos/mes.",
-      "periodicidad": "Mensual",
-      "valor": 0,
-      "mensual": 0
-    },
-    {
-      "nombre": "Despliegue e implementación",
-      "detalle": "Configuración de ambientes y credenciales, SSL, conexión del dominio, carga inicial de datos, pruebas en producción y puesta en marcha.",
-      "periodicidad": "Pago único",
-      "valor": 500000,
-      "mensual": null
-    }
-  ],
-  "costosNota": "Valores promedio en pesos colombianos, sujetos al plan elegido, al proveedor y a la tasa de cambio (la mayoría se cobra en dólares). Los servicios de terceros se contratan <b>a nombre del cliente</b> y los factura directamente cada proveedor; Almydev puede encargarse de su configuración y administración."
+  "costosTitulo": "Despliegue e implementación (no incluidos en el valor del código)",
+  "costosIntro": "Para que la aplicación funcione en producción se requiere un despliegue inicial, que se cobra <b>por aparte</b> del desarrollo del código y <b>una sola vez</b>. Este valor incluye los costos iniciales de arranque:",
+  "costosNota": "Los servicios de terceros se contratan <b>a nombre del cliente</b>; Almydev se encarga de su configuración.",
+  "despliegue": {
+    "nombre": "Despliegue e implementación inicial",
+    "valor": 300000,
+    "incluye": [
+      "Registro del dominio web (primer año) y su conexión a la aplicación.",
+      "Creación y configuración de la base de datos en la nube.",
+      "Configuración de los servidores (backend y frontend), variables y credenciales.",
+      "Certificado de seguridad (SSL) y servicio de envío de correos.",
+      "Carga inicial de datos, pruebas en producción y puesta en marcha."
+    ]
+  }
 }
