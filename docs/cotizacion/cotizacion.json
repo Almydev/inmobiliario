@@ -1,0 +1,37 @@
+{
+  "numero": "ALM-2026-002",
+  "fecha": "2026-10-21",
+  "vigenciaDias": 30,
+  "cliente": { "nombre": "Soluciones Inmobiliarias 360", "detalle": "Empresa · Destinatario de la propuesta" },
+  "proveedor": {
+    "nombre": "Deimer Darío Lara Rangel",
+    "lineas": ["CC 1.128.402.628 de Medellín · Medellín, Colombia", "Celular: 300 753 6853"],
+    "web": "www.almydev.com"
+  },
+  "objeto": "Desarrollo de <b>software a la medida</b> para la empresa <b>Soluciones Inmobiliarias 360</b>: un sistema web para la gestión de cartera de arrendamientos, cuentas de cobro a inquilinos, comprobantes de egreso a propietarios y cuadre de banco, mediante una propuesta de <b>modularización</b> que permite entregar valor por etapas, cada una validada por la gerencia.",
+  "modulos": [
+    { "nombre": "Acceso, usuarios y roles", "detalle": "Inicio de sesión seguro, gestión de usuarios, roles y cambio de contraseña.", "valor": 800000 },
+    { "nombre": "Propietarios", "detalle": "Registro y administración de propietarios y sus datos de pago.", "valor": 800000 },
+    { "nombre": "Inquilinos", "detalle": "Registro y administración de inquilinos y sus datos de contacto.", "valor": 800000 },
+    { "nombre": "Inmuebles", "detalle": "Inmuebles con canon de arrendamiento y porcentaje de administración.", "valor": 800000 },
+    { "nombre": "Cuentas de cobro", "detalle": "Generación de cuentas de cobro a inquilinos, PDF y envío por correo.", "valor": 800000 },
+    { "nombre": "Cartera y panel de inicio", "detalle": "Seguimiento de cartera por rangos de mora, alertas e indicadores del mes.", "valor": 800000 },
+    { "nombre": "Comprobantes de egreso", "detalle": "Comprobantes de pago a propietarios, PDF y envío por correo.", "valor": 800000 },
+    { "nombre": "Cuadre de banco", "detalle": "Conciliación de movimientos bancarios contra cuentas de cobro y egresos.", "valor": 800000 }
+  ],
+  "totalEtiqueta": "Total desarrollo a la medida (sin IVA)",
+  "mensual": {
+    "nombre": "Administración y mantenimiento de la aplicación",
+    "valor": 400000,
+    "incluye": "solución de bugs, administración de la aplicación y atención de las actividades que se presenten en producción."
+  },
+  "metodologia": [
+    "Entregas <b>por módulos</b>, desarrolladas a la medida de los procesos del cliente.",
+    "Cada módulo contará con una <b>aprobación por parte de la gerencia</b>, donde se estipule que dicho módulo cumple con las condiciones dadas.",
+    "Los tiempos de entrega por módulo son de <b>aproximadamente 4 días o menos</b>; esto depende de las retroalimentaciones que tenga el desarrollador."
+  ],
+  "pagos": [
+    "Por cada módulo: <b>50% de anticipo</b> al inicio y <b>50% contra entrega y aprobación</b> del módulo.",
+    "La administración mensual se factura mes vencido."
+  ]
+}

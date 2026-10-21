@@ -1,0 +1,49 @@
+/* Sistema tipografico de las cotizaciones Almydev.
+ * Unica fuente de verdad: cualquier cambio de letra, tamano o peso se hace AQUI
+ * y se propaga a todo el documento. La plantilla no declara fuentes por su cuenta.
+ *
+ * Fuente: Inter (SIL Open Font License 1.1, uso comercial libre), autoalojada
+ * en ./fuentes para que el PDF no dependa de internet ni de lo instalado en el equipo.
+ */
+@font-face {
+  font-family: "Inter";
+  src: url("fuentes/InterVariable.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: block;
+}
+
+:root {
+  /* Familias */
+  --fuente-texto: "Inter", "Segoe UI", Arial, sans-serif;
+  --fuente-cifras: var(--fuente-texto);
+
+  /* Escala de tamanos (pt: se imprime) */
+  --t-xs: 7.5pt;
+  --t-sm: 8.5pt;
+  --t-base: 9.5pt;
+  --t-md: 10.5pt;
+  --t-lg: 13pt;
+
+  /* Pesos */
+  --peso-normal: 400;
+  --peso-medio: 500;
+  --peso-semi: 600;
+  --peso-fuerte: 700;
+
+  /* Interlineado y tracking */
+  --interlineado: 1.5;
+  --interlineado-compacto: 1.3;
+  --tracking-mayus: 0.06em;
+
+  /* Roles: cada elemento del documento usa solo uno de estos */
+  --rol-titulo-doc: var(--peso-fuerte) var(--t-lg) / var(--interlineado-compacto) var(--fuente-texto);
+  --rol-seccion: var(--peso-fuerte) var(--t-md) / var(--interlineado-compacto) var(--fuente-texto);
+  --rol-etiqueta: var(--peso-fuerte) var(--t-sm) / var(--interlineado-compacto) var(--fuente-texto);
+  --rol-cuerpo: var(--peso-normal) var(--t-base) / var(--interlineado) var(--fuente-texto);
+  --rol-cuerpo-fuerte: var(--peso-fuerte) var(--t-base) / var(--interlineado) var(--fuente-texto);
+  --rol-detalle: var(--peso-normal) var(--t-sm) / var(--interlineado-compacto) var(--fuente-texto);
+  --rol-tabla-cab: var(--peso-fuerte) var(--t-sm) / var(--interlineado-compacto) var(--fuente-texto);
+  --rol-cifra: var(--peso-normal) var(--t-base) / var(--interlineado-compacto) var(--fuente-cifras);
+  --rol-cifra-total: var(--peso-fuerte) var(--t-base) / var(--interlineado-compacto) var(--fuente-cifras);
+}

@@ -1,0 +1,48 @@
+/* Layout y color de la cotizacion. La tipografia vive solo en tipografia.css. */
+@import url("tipografia.css");
+
+:root { --navy: #0b2550; --azul: #0f6bf0; --linea: #d9e1ee; --zebra: #f1f5fa; --suave: #6b7a90; --tinta: #1b2433; }
+@page { size: A4; margin: 14mm 16mm 16mm; }
+* { box-sizing: border-box; }
+body { margin: 0; font: var(--rol-cuerpo); color: var(--tinta); -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+b, strong { font-weight: var(--peso-fuerte); }
+p { margin: 0 0 2mm; }
+
+.pagina { position: relative; break-after: page; min-height: 262mm; }
+.pagina:last-child { break-after: auto; }
+.marca-agua { position: absolute; left: 50%; top: 46%; width: 105mm; transform: translate(-50%, -50%); opacity: 0.06; z-index: 0; }
+.pagina > *:not(.marca-agua) { position: relative; z-index: 1; }
+
+.logo { display: block; margin: 0 auto; height: 19mm; }
+.cabecera { border-top: 1.4mm solid var(--azul); margin-top: 5mm; padding-top: 4mm; text-align: right; }
+.cabecera h1 { margin: 0; font: var(--rol-titulo-doc); color: var(--navy); }
+.cabecera p { margin: 1mm 0 0; color: var(--suave); }
+
+.partes { display: grid; grid-template-columns: 1fr 1fr; gap: 5mm; margin-top: 5mm; }
+.caja { border: 0.3mm solid var(--linea); border-radius: 2.5mm; padding: 4mm 5mm; min-height: 30mm; }
+.caja .et { font: var(--rol-etiqueta); letter-spacing: var(--tracking-mayus); text-transform: uppercase; color: var(--navy); margin-bottom: 2.5mm; }
+.caja .nom { font: var(--rol-cuerpo-fuerte); }
+.caja a { color: var(--azul); font-weight: var(--peso-fuerte); text-decoration: none; }
+
+h2 { font: var(--rol-seccion); letter-spacing: var(--tracking-mayus); text-transform: uppercase; color: var(--navy); margin: 5mm 0 2.5mm; padding-left: 3mm; border-left: 1.2mm solid var(--azul); }
+
+table { width: 100%; border-collapse: collapse; }
+th { background: var(--navy); color: #fff; font: var(--rol-tabla-cab); text-align: left; padding: 2.6mm 3mm; }
+th.der, td.der { text-align: right; }
+td { padding: 1.7mm 3mm; border-bottom: 0.3mm solid var(--linea); vertical-align: middle; }
+tr.fila:nth-child(even) td { background: var(--zebra); }
+td.n { width: 9mm; font: var(--rol-cifra); }
+td.v { width: 36mm; font: var(--rol-cifra); white-space: nowrap; }
+td .m { font: var(--rol-cuerpo-fuerte); }
+td .d { font: var(--rol-detalle); color: var(--suave); }
+tr.total td { border-top: 0.5mm solid var(--azul); background: var(--zebra); font: var(--rol-cifra-total); }
+tr, .caja, .nota { break-inside: avoid; }
+
+ul { margin: 0; padding-left: 5mm; }
+li { margin-bottom: 1.5mm; }
+.nota { border: 0.3mm solid var(--azul); background: #eef5ff; border-radius: 2.5mm; padding: 3.5mm 4.5mm; margin-top: 5mm; }
+
+.firmas { display: grid; grid-template-columns: 1fr 1fr; gap: 12mm; margin-top: 24mm; text-align: center; }
+.firmas > div { border-top: 0.4mm solid var(--navy); padding-top: 2mm; }
+.firmas .nom { font: var(--rol-cuerpo-fuerte); }
+.firmas .sub { font: var(--rol-detalle); color: var(--suave); }
