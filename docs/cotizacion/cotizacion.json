@@ -94,5 +94,9 @@
       "Certificado de seguridad (SSL) y servicio de envío de correos.",
       "Carga inicial de datos, pruebas en producción y puesta en marcha."
     ]
-  }
+  },
+  "garantia": [
+    "<b>Garantía de 2 meses:</b> a partir de la entrega del código, el cliente dispone de 2 meses para reportar los <b>bugs que entorpezcan la funcionalidad</b> del código entregado; su corrección está incluida sin costo. Pasado este plazo, la atención de errores ya no cuenta como garantía y se presta bajo el servicio de administración mensual.",
+    "<b>Módulos adicionales:</b> cualquier módulo diferente a los indicados en esta cotización, o cambios que alteren el alcance acordado, estará sujeto a <b>nueva cotización y análisis de requisitos</b>."
+  ]
 }
