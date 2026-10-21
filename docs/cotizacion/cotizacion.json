@@ -68,7 +68,7 @@
   "totalEtiqueta": "Total desarrollo a la medida (sin IVA)",
   "mensual": {
     "nombre": "Administración y mantenimiento de la aplicación",
-    "valor": 400000,
+    "valor": 200000,
     "incluye": "solución de bugs, administración de la aplicación y atención de las actividades que se presenten en producción."
   },
   "metodologia": [
