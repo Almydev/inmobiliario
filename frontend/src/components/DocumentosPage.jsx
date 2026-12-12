@@ -4,6 +4,7 @@ import { useBloqueo } from '../hooks'
 import { MEDIOS, claseInput, descargar, mesActual, moneda, nombreMes } from '../lib'
 import { compartirArchivo, enlaceChat, esMovil, numeroWhatsApp } from '../whatsapp'
 import Boton from './Boton'
+import { IconoCorreo, IconoWhatsApp } from './Iconos'
 import ModalPago from './ModalPago'
 
 /**
@@ -262,14 +263,28 @@ export default function DocumentosPage({ cfg }) {
                       <button onClick={() => descargarPdf(fila)} className={boton}>Descargar</button>
                       {fila.estado !== 'PAGADO' && (
                         <>
-                          {cfg.whatsapp && (
-                            <button onClick={() => enviarWhatsApp(fila)} disabled={ocupado} className="text-emerald-700 transition hover:text-emerald-900 disabled:opacity-50 dark:text-emerald-400 dark:hover:text-emerald-300">
-                              WhatsApp
+                          <span className="inline-flex items-center gap-1.5">
+                            {cfg.whatsapp && (
+                              <button
+                                onClick={() => enviarWhatsApp(fila)}
+                                disabled={ocupado}
+                                title="Enviar por WhatsApp"
+                                aria-label="Enviar por WhatsApp"
+                                className="grid h-8 w-8 place-items-center rounded-full bg-[#25D366]/10 text-[#128C7E] transition hover:bg-[#25D366] hover:text-white disabled:opacity-50 dark:text-[#25D366] dark:hover:text-white"
+                              >
+                                <IconoWhatsApp />
+                              </button>
+                            )}
+                            <button
+                              onClick={() => enviar(fila)}
+                              disabled={ocupado}
+                              title={fila.estado === 'ENVIADO' ? 'Reenviar por correo' : 'Enviar por correo'}
+                              aria-label={fila.estado === 'ENVIADO' ? 'Reenviar por correo' : 'Enviar por correo'}
+                              className="grid h-8 w-8 place-items-center rounded-full bg-sky-500/10 text-sky-700 transition hover:bg-sky-600 hover:text-white disabled:opacity-50 dark:text-sky-300 dark:hover:text-white"
+                            >
+                              <IconoCorreo />
                             </button>
-                          )}
-                          <button onClick={() => enviar(fila)} disabled={ocupado} className={boton}>
-                            {fila.estado === 'ENVIADO' ? 'Reenviar correo' : 'Correo'}
-                          </button>
+                          </span>
                           {cfg.extras?.filter((a) => a.visible(fila)).map((a) => (
                             <button key={a.texto} onClick={() => setExtra({ accion: a, fila })} disabled={ocupado} className={boton}>{a.texto}</button>
                           ))}
