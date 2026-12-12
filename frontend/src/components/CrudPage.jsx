@@ -143,7 +143,7 @@ function Formulario({ titulo, campos, inicial, onGuardar, onCerrar }) {
 
 /**
  * Pagina CRUD generica: listado con busqueda, crear y editar en un modal.
- * `campos`: [{ nombre, etiqueta, tipo?, requerido?, ancho? }]  `columnas`: [{ nombre, etiqueta }]
+ * `campos`: [{ nombre, etiqueta, tipo?, requerido?, ancho? }]  `columnas`: [{ nombre, etiqueta, formato?, secundario? }] (secundario: campo que se muestra debajo, en gris)
  */
 export default function CrudPage({
   titulo, singular, descripcion, endpoint, campos, columnas,
@@ -239,7 +239,12 @@ export default function CrudPage({
             {filas.map((f) => (
               <tr key={f.id} className="border-t border-line/40 transition hover:bg-page">
                 {columnas.map((c) => (
-                  <td key={c.nombre} className="px-4 py-3">{formatear(f[c.nombre], c.formato) ?? <span className="text-ink-soft/40">—</span>}</td>
+                  <td key={c.nombre} className="px-4 py-3">
+                    {formatear(f[c.nombre], c.formato) ?? <span className="text-ink-soft/40">—</span>}
+                    {c.secundario && f[c.secundario] && (
+                      <span className="block text-xs text-ink-soft/70">{f[c.secundario]}</span>
+                    )}
+                  </td>
                 ))}
                 <td className="px-4 py-3">
                   <span className={`rounded-full px-2.5 py-1 text-xs font-medium ${f.activo ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300' : 'bg-subtle text-ink-soft'}`}>
