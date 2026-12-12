@@ -1,9 +1,12 @@
 package co.inmobiliaria360.web;
 
 import co.inmobiliaria360.domain.ComprobanteEgreso;
+import co.inmobiliaria360.domain.ConceptoDescuento;
+import co.inmobiliaria360.domain.MedioPago;
 import co.inmobiliaria360.repository.ComprobanteEgresoRepository;
 import co.inmobiliaria360.service.ComprobanteEgresoService;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
@@ -16,16 +19,14 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
-import org.springframework.http.ContentDisposition;
-import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -42,9 +43,24 @@ public class ComprobanteEgresoController {
     public record GenerarRequest(@NotNull Long inmuebleId,
                                  @NotNull @Pattern(regexp = PERIODO, message = "debe tener formato AAAA-MM") String periodo,
                                  @Min(1) @Max(30) Integer dias,
-                                 @DecimalMin("0.0") BigDecimal otrosDescuentos,
+                                 @Size(max = 30) List<@Valid DescuentoRequest> descuentos,
                                  @Size(max = 400) String concepto,
                                  @Size(max = 200) String imputacionContable) {}
+
+    public record DescuentoRequest(@NotNull ConceptoDescuento concepto,
+                                   @Size(max = 200) String descripcion,
+                                   @NotNull @DecimalMin(value = "0.0", inclusive = false) @DecimalMax("100000000000") BigDecimal valor) {
+        ComprobanteEgresoService.Descuento aServicio() {
+            return new ComprobanteEgresoService.Descuento(concepto, descripcion, valor);
+        }
+    }
+
+    public record DescuentosRequest(@NotNull @Size(max = 30) List<@Valid DescuentoRequest> descuentos) {}
+
+    /** Pago al propietario: fecha real (por defecto hoy) y medio: BANCO (transferencia) o EFECTIVO. */
+    public record PagoRequest(LocalDate fecha, MedioPago medio) {}
+
+    public record DescuentoDto(String concepto, String etiqueta, String descripcion, BigDecimal valor) {}
 
     public record PeriodoRequest(@NotNull @Pattern(regexp = PERIODO, message = "debe tener formato AAAA-MM") String periodo) {}
 
@@ -55,14 +71,18 @@ public class ComprobanteEgresoController {
     public record EgresoDto(Long id, Long consecutivo, LocalDate fecha, String periodo,
                             Long inmuebleId, String inmueble, Long propietarioId, String propietario, String propietarioEmail,
                             String concepto, int dias, BigDecimal valorBruto, BigDecimal valorAdministracion,
-                            BigDecimal otrosDescuentos, BigDecimal total, String imputacionContable, String estado,
-                            LocalDateTime enviadoEn) {
+                            BigDecimal otrosDescuentos, List<DescuentoDto> descuentos, BigDecimal total,
+                            String imputacionContable, String estado, LocalDateTime enviadoEn,
+                            String medioPago, LocalDate fechaPago) {
         static EgresoDto de(ComprobanteEgreso e) {
             return new EgresoDto(e.getId(), e.getConsecutivo(), e.getFecha(), e.getPeriodo(),
                     e.getInmueble().getId(), e.getInmueble().getDescripcion(),
                     e.getPropietario().getId(), e.getPropietario().getNombre(), e.getPropietario().getEmail(),
                     e.getConcepto(), e.getDias(), e.getValorBruto(), e.getValorAdministracion(), e.getOtrosDescuentos(),
-                    e.getTotalPagado(), e.getImputacionContable(), e.getEstado().name(), e.getEnviadoEn());
+                    e.getDescuentos().stream().map(d -> new DescuentoDto(d.getConcepto().name(), d.getConcepto().etiqueta(),
+                            d.getDescripcion(), d.getValor())).toList(),
+                    e.getTotalPagado(), e.getImputacionContable(), e.getEstado().name(), e.getEnviadoEn(),
+                    e.getMedioPago() == null ? null : e.getMedioPago().name(), e.getFechaPago());
         }
     }
 
@@ -85,7 +105,8 @@ public class ComprobanteEgresoController {
     @Transactional
     public ResponseEntity<EgresoDto> generar(@Valid @RequestBody GenerarRequest r) {
         var e = servicio.generar(r.inmuebleId(), r.periodo(), r.dias() == null ? 30 : r.dias(),
-                r.otrosDescuentos(), r.concepto(), r.imputacionContable());
+                r.descuentos() == null ? null : r.descuentos().stream().map(DescuentoRequest::aServicio).toList(),
+                r.concepto(), r.imputacionContable());
         return ResponseEntity.status(HttpStatus.CREATED).body(EgresoDto.de(e));
     }
 
@@ -97,12 +118,13 @@ public class ComprobanteEgresoController {
     @GetMapping("/{id}/pdf")
     public ResponseEntity<byte[]> pdf(@PathVariable Long id) {
         var e = servicio.obtener(id);
-        return ResponseEntity.ok()
-                .contentType(MediaType.APPLICATION_PDF)
-                .header(HttpHeaders.CONTENT_DISPOSITION,
-                        ContentDisposition.inline().filename("comprobante-egreso-" + e.getConsecutivo() + ".pdf").build().toString())
-                .header("X-Content-Type-Options", "nosniff")
-                .body(servicio.pdf(id));
+        return Archivos.pdf(servicio.pdf(id), ComprobanteEgresoService.nombreArchivo(e));
+    }
+
+    @PutMapping("/{id}/descuentos")
+    @Transactional
+    public EgresoDto descuentos(@PathVariable Long id, @Valid @RequestBody DescuentosRequest r) {
+        return EgresoDto.de(servicio.cambiarDescuentos(id, r.descuentos().stream().map(DescuentoRequest::aServicio).toList()));
     }
 
     @PostMapping("/{id}/enviar")
@@ -125,7 +147,8 @@ public class ComprobanteEgresoController {
     }
 
     @PostMapping("/{id}/pagar")
-    public EgresoDto pagar(@PathVariable Long id) {
-        return EgresoDto.de(servicio.pagar(id));
+    @Transactional
+    public EgresoDto pagar(@PathVariable Long id, @RequestBody(required = false) PagoRequest r) {
+        return EgresoDto.de(r == null ? servicio.pagar(id) : servicio.pagar(id, r.fecha(), r.medio()));
     }
 }

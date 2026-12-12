@@ -1,6 +1,8 @@
 package co.inmobiliaria360.demo;
 
+import co.inmobiliaria360.domain.ConceptoDescuento;
 import co.inmobiliaria360.domain.EstadoDocumento;
+import co.inmobiliaria360.domain.MedioPago;
 import co.inmobiliaria360.domain.Inmueble;
 import co.inmobiliaria360.domain.Inquilino;
 import co.inmobiliaria360.domain.Propietario;
@@ -10,6 +12,7 @@ import co.inmobiliaria360.repository.InmuebleRepository;
 import co.inmobiliaria360.repository.InquilinoRepository;
 import co.inmobiliaria360.repository.MovimientoBancoRepository;
 import co.inmobiliaria360.repository.PropietarioRepository;
+import co.inmobiliaria360.repository.ReciboCajaRepository;
 import co.inmobiliaria360.service.BancoService;
 import co.inmobiliaria360.service.ComprobanteEgresoService;
 import co.inmobiliaria360.service.CarteraService;
@@ -49,6 +52,7 @@ public class DatosDemo implements ApplicationRunner {
     private final CuentaCobroRepository cuentas;
     private final ComprobanteEgresoRepository egresos;
     private final MovimientoBancoRepository movimientos;
+    private final ReciboCajaRepository recibos;
     private final CuentaCobroService cuentaService;
     private final ComprobanteEgresoService egresoService;
     private final BancoService bancoService;
@@ -59,7 +63,7 @@ public class DatosDemo implements ApplicationRunner {
 
     public DatosDemo(PropietarioRepository propietarios, InquilinoRepository inquilinos, InmuebleRepository inmuebles,
                      CuentaCobroRepository cuentas, ComprobanteEgresoRepository egresos, MovimientoBancoRepository movimientos,
-                     CuentaCobroService cuentaService, ComprobanteEgresoService egresoService, BancoService bancoService,
+                     ReciboCajaRepository recibos, CuentaCobroService cuentaService, ComprobanteEgresoService egresoService, BancoService bancoService,
                      PanelService panelService, CarteraService carteraService,
                      TransactionTemplate tx, @org.springframework.beans.factory.annotation.Value("${app.seed.limpiar:false}") boolean limpiar) {
         this.propietarios = propietarios;
@@ -68,6 +72,7 @@ public class DatosDemo implements ApplicationRunner {
         this.cuentas = cuentas;
         this.egresos = egresos;
         this.movimientos = movimientos;
+        this.recibos = recibos;
         this.cuentaService = cuentaService;
         this.egresoService = egresoService;
         this.bancoService = bancoService;
@@ -122,15 +127,18 @@ public class DatosDemo implements ApplicationRunner {
         Long c3 = cuentaService.generar(inms.get(2).getId(), periodo, false, null, null).getId();           // pagada
         Long c4 = cuentaService.generar(inms.get(3).getId(), periodo, false, new BigDecimal("30000"), "PAGO DE ARRENDAMIENTO MAS CUOTA DE PARQUEADERO").getId(); // pagada
         Long c5 = cuentaService.generar(inms.get(4).getId(), periodo, false, null, null).getId();           // enviada
-        cuentaService.pagar(c3);
-        cuentaService.pagar(c4);
+        cuentaService.registrarPago(c3, LocalDate.now().withDayOfMonth(1), MedioPago.BANCO, null);
+        cuentaService.registrarPago(c4, LocalDate.now(), MedioPago.EFECTIVO, "Pagó en la oficina");
         marcarEnviada(c5);
 
         // --- 5 comprobantes de egreso ---
         Long e1 = egresoService.generar(inms.get(2).getId(), periodo, 30, null, null, "Arrendamientos 4120").getId();                 // pagado
         Long e2 = egresoService.generar(inms.get(3).getId(), periodo, 30, null, null, null).getId();                                  // enviado
         egresoService.generar(inms.get(4).getId(), periodo, 15, null, null, null);                                                    // borrador, prorrateado
-        egresoService.generar(inms.get(0).getId(), periodo, 30, new BigDecimal("25000"), null, "Mantenimiento 5135");                 // borrador, con descuento
+        egresoService.generar(inms.get(0).getId(), periodo, 30, List.of(                                                             // borrador, con descuentos
+                new ComprobanteEgresoService.Descuento(ConceptoDescuento.SERVICIOS_PUBLICOS, "Factura EPM", new BigDecimal("85000")),
+                new ComprobanteEgresoService.Descuento(ConceptoDescuento.ARREGLOS_INMUEBLE, "Cambio de chapa", new BigDecimal("25000"))),
+                null, "Mantenimiento 5135");
         egresoService.generar(inms.get(1).getId(), periodo, 20, null, null, null);                                                    // borrador, 20 dias
         egresoService.pagar(e1);
         marcarEgresoEnviado(e2);
@@ -177,6 +185,7 @@ public class DatosDemo implements ApplicationRunner {
         movimientos.deleteAll(movimientos.findAll().stream().filter(m -> m.getConcepto().startsWith(MARCA)
                 || (m.getCuentaCobro() != null && ids.contains(m.getCuentaCobro().getInmueble().getId()))
                 || (m.getComprobanteEgreso() != null && ids.contains(m.getComprobanteEgreso().getInmueble().getId()))).toList());
+        recibos.deleteAll(recibos.findAll().stream().filter(r -> ids.contains(r.getCuentaCobro().getInmueble().getId())).toList());
         egresos.deleteAll(egresos.findAll().stream().filter(e -> ids.contains(e.getInmueble().getId())).toList());
         cuentas.deleteAll(cuentas.findAll().stream().filter(c -> ids.contains(c.getInmueble().getId())).toList());
         inmuebles.deleteAll(demoInmuebles);
@@ -217,6 +226,7 @@ public class DatosDemo implements ApplicationRunner {
         i.setDocumento(doc);
         i.setEmail(usuario + DOMINIO);
         i.setTelefono("310" + doc.substring(doc.length() - 7));
+        i.setTelefono2("320" + doc.substring(doc.length() - 7));
         i.setCiudad("La Ceja - Antioquia");
         i.setDireccion(direccion);
         return inquilinos.save(i);

@@ -11,6 +11,7 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import co.inmobiliaria360.domain.ComprobanteEgreso;
+import co.inmobiliaria360.domain.MedioPago;
 import co.inmobiliaria360.domain.MovimientoBanco;
 import co.inmobiliaria360.repository.MovimientoBancoRepository;
 import java.math.BigDecimal;
@@ -49,8 +50,8 @@ class BancoServiceTest {
 
     @Test
     void saldoAcumuladoComoLaHojaCuadreDeBancoDelExcel() {
-        when(repo.saldoAntesDe(LocalDate.of(2026, 9, 1))).thenReturn(BigDecimal.ZERO);
-        when(repo.entre(LocalDate.of(2026, 9, 1), LocalDate.of(2026, 9, 30))).thenReturn(List.of(
+        when(repo.saldoAntesDe(MedioPago.BANCO, LocalDate.of(2026, 9, 1))).thenReturn(BigDecimal.ZERO);
+        when(repo.entre(MedioPago.BANCO, LocalDate.of(2026, 9, 1), LocalDate.of(2026, 9, 30))).thenReturn(List.of(
                 mov(1, "2026-09-05", "pago de gravamen", "0", "7560"),
                 mov(2, "2026-09-05", "pago de arriendo casa villalaura", "1500000", "0"),
                 mov(3, "2026-09-07", "pago de arrendamiento casa pinolinda", "2500000", "0"),
@@ -70,8 +71,8 @@ class BancoServiceTest {
 
     @Test
     void elSaldoInicialArrastraLosMesesAnteriores() {
-        when(repo.saldoAntesDe(LocalDate.of(2026, 10, 1))).thenReturn(n("932440"));
-        when(repo.entre(any(), any())).thenReturn(List.of(mov(9, "2026-10-02", "pago", "100000", "0")));
+        when(repo.saldoAntesDe(MedioPago.BANCO, LocalDate.of(2026, 10, 1))).thenReturn(n("932440"));
+        when(repo.entre(any(), any(), any())).thenReturn(List.of(mov(9, "2026-10-02", "pago", "100000", "0")));
 
         var c = servicio.cuadre("2026-10");
 
@@ -81,8 +82,8 @@ class BancoServiceTest {
 
     @Test
     void mesSinMovimientosConservaElSaldo() {
-        when(repo.saldoAntesDe(any())).thenReturn(n("500"));
-        when(repo.entre(any(), any())).thenReturn(List.of());
+        when(repo.saldoAntesDe(any(), any())).thenReturn(n("500"));
+        when(repo.entre(any(), any(), any())).thenReturn(List.of());
         var c = servicio.cuadre("2026-11");
         assertEquals(0, n("500").compareTo(c.saldoFinal()));
         assertTrue(c.movimientos().isEmpty());
@@ -91,7 +92,7 @@ class BancoServiceTest {
     @Test
     void periodoInvalidoSeRechaza() {
         assertThrows(ResponseStatusException.class, () -> servicio.cuadre("2026-13"));
-        verify(repo, never()).entre(any(), any());
+        verify(repo, never()).entre(any(), any(), any());
     }
 
     @Test
@@ -112,6 +113,27 @@ class BancoServiceTest {
     }
 
     @Test
+    void cajaYBancoLlevanSaldosSeparados() {
+        when(repo.saldoAntesDe(MedioPago.EFECTIVO, LocalDate.of(2026, 12, 1))).thenReturn(n("200000"));
+        when(repo.entre(MedioPago.EFECTIVO, LocalDate.of(2026, 12, 1), LocalDate.of(2026, 12, 31)))
+                .thenReturn(List.of(mov(3, "2026-12-01", "recibo en efectivo", "1500000", "0")));
+
+        var c = servicio.cuadre("2026-12", MedioPago.EFECTIVO);
+
+        assertEquals(MedioPago.EFECTIVO, c.medio());
+        assertEquals(0, n("1700000").compareTo(c.saldoFinal()));
+        verify(repo, never()).entre(org.mockito.ArgumentMatchers.eq(MedioPago.BANCO), any(), any());
+    }
+
+    @Test
+    void movimientoManualDeCajaQuedaEnEfectivo() {
+        when(repo.save(any(MovimientoBanco.class))).thenAnswer(i -> i.getArgument(0));
+        var m = servicio.crearManual(LocalDate.of(2026, 12, 2), "compra de papeleria", null, n("12000"), null, MedioPago.EFECTIVO);
+        assertEquals(MedioPago.EFECTIVO, m.getMedio());
+        assertEquals(MedioPago.BANCO, servicio.crearManual(LocalDate.of(2026, 12, 2), "x", n("1"), null, null).getMedio());
+    }
+
+    @Test
     void soloSePuedenEliminarMovimientosManuales() {
         var deDocumento = mov(1, "2026-09-05", "egreso", "0", "100");
         deDocumento.setComprobanteEgreso(new ComprobanteEgreso());
@@ -128,8 +150,8 @@ class BancoServiceTest {
 
     @Test
     void csvNeutralizaFormulasYEscapaComillas() {
-        when(repo.saldoAntesDe(any())).thenReturn(BigDecimal.ZERO);
-        when(repo.entre(any(), any())).thenReturn(List.of(
+        when(repo.saldoAntesDe(any(), any())).thenReturn(BigDecimal.ZERO);
+        when(repo.entre(any(), any(), any())).thenReturn(List.of(
                 mov(1, "2026-09-05", "=HYPERLINK(\"http://malo.test\")", "10", "0"),
                 mov(2, "2026-09-06", "pago \"especial\"\nlinea", "0", "5")));
 

@@ -13,7 +13,7 @@ final class Fixtures {
 
     static EmpresaProps empresa() {
         return new EmpresaProps("Soluciones Inmobiliarias 360", "Calle de prueba 1-23", "900000000",
-                "contacto@prueba.test", "Beneficiario Prueba", "100200300", "Cuenta de ahorros Bancolombia", "00011122233");
+                "contacto@prueba.test", "Beneficiario Prueba", "100200300", "Bancolombia", "Ahorros", "00011122233");
     }
 
     static CuentaCobro cuentaCobro(long consecutivo, String nombreInquilino) {

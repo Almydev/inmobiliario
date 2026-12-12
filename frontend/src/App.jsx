@@ -11,6 +11,7 @@ import Inmuebles from './pages/Inmuebles'
 import Inquilinos from './pages/Inquilinos'
 import Login from './pages/Login'
 import Propietarios from './pages/Propietarios'
+import RecibosCaja from './pages/RecibosCaja'
 import Usuarios from './pages/Usuarios'
 
 function Protegida({ children }) {
@@ -40,6 +41,7 @@ export default function App() {
             <Route path="/inmuebles" element={<Inmuebles />} />
             <Route path="/cuentas-cobro" element={<CuentasCobro />} />
             <Route path="/comprobantes-egreso" element={<ComprobantesEgreso />} />
+            <Route path="/recibos-caja" element={<RecibosCaja />} />
             <Route path="/cartera" element={<Cartera />} />
             <Route path="/banco" element={<CuadreBanco />} />
             <Route path="/cuenta/password" element={<CambiarPassword />} />

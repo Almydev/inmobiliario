@@ -13,6 +13,7 @@ import co.inmobiliaria360.repository.InmuebleRepository;
 import co.inmobiliaria360.repository.InquilinoRepository;
 import co.inmobiliaria360.repository.MovimientoBancoRepository;
 import co.inmobiliaria360.repository.PropietarioRepository;
+import co.inmobiliaria360.repository.ReciboCajaRepository;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
@@ -34,6 +35,7 @@ class PanelServiceTest {
     @Autowired CuentaCobroRepository cuentas;
     @Autowired ComprobanteEgresoRepository egresos;
     @Autowired MovimientoBancoRepository movimientos;
+    @Autowired ReciboCajaRepository recibos;
     @Autowired InmuebleRepository inmuebles;
     @Autowired PropietarioRepository propietarios;
     @Autowired InquilinoRepository inquilinos;
@@ -45,6 +47,7 @@ class PanelServiceTest {
     @BeforeEach
     void datos() {
         movimientos.deleteAll();
+        recibos.deleteAll();
         egresos.deleteAll();
         cuentas.deleteAll();
         inmuebles.deleteAll();
@@ -77,8 +80,9 @@ class PanelServiceTest {
         Long c1 = cuentaService.generar(ids.get(0), P, false, null, null).getId();
         Long c2 = cuentaService.generar(ids.get(1), P, false, null, null).getId();
         cuentaService.generar(ids.get(2), P, false, null, null);
-        cuentaService.pagar(c1);   // 1.000.000 recaudado
-        cuentaService.pagar(c2);   // + 2.000.000
+        // pagos fechados dentro del mes del panel (antes quedaban con la fecha de hoy y la prueba dependia del dia)
+        cuentaService.registrarPago(c1, java.time.LocalDate.of(2026, 10, 5), co.inmobiliaria360.domain.MedioPago.BANCO, null);   // 1.000.000 recaudado
+        cuentaService.registrarPago(c2, java.time.LocalDate.of(2026, 10, 6), co.inmobiliaria360.domain.MedioPago.BANCO, null);   // + 2.000.000
         egresoService.generar(ids.get(0), P, 30, null, null, null); // 900.000 por pagar (queda un propietario sin egreso: el 2)
 
         var p = panel.panel(P);

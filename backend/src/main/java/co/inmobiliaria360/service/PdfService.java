@@ -3,6 +3,9 @@ package co.inmobiliaria360.service;
 import co.inmobiliaria360.config.EmpresaProps;
 import co.inmobiliaria360.domain.ComprobanteEgreso;
 import co.inmobiliaria360.domain.CuentaCobro;
+import co.inmobiliaria360.domain.DescuentoEgreso;
+import co.inmobiliaria360.domain.MedioPago;
+import co.inmobiliaria360.domain.ReciboCaja;
 import co.inmobiliaria360.util.NumeroALetras;
 import com.lowagie.text.Document;
 import com.lowagie.text.DocumentException;
@@ -37,6 +40,8 @@ public class PdfService {
     private static final Font NORMAL = new Font(Font.HELVETICA, 10);
     private static final Font PEQUENA = new Font(Font.HELVETICA, 8, Font.NORMAL, Color.DARK_GRAY);
 
+    private static final DateTimeFormatter DD_MM_YYYY = DateTimeFormatter.ofPattern("dd/MM/yyyy");
+
     private final EmpresaProps empresa;
     private final NumberFormat pesos = NumberFormat.getCurrencyInstance(Locale.forLanguageTag("es-CO"));
 
@@ -51,13 +56,13 @@ public class PdfService {
             PdfWriter.getInstance(doc, out);
             doc.open();
 
-            encabezado(doc, "REMISIÓN", c.getConsecutivo(), c.getFecha().format(DateTimeFormatter.ofPattern("dd/MM/yyyy")));
+            encabezado(doc, "CUENTA DE COBRO", c.getConsecutivo(), c.getFecha().format(DateTimeFormatter.ofPattern("dd/MM/yyyy")));
             doc.add(espacio(10));
 
             PdfPTable cliente = tabla();
             fila(cliente, "Señores:", c.getInquilino().getNombre());
             fila(cliente, "C.C.:", c.getInquilino().getDocumento());
-            fila(cliente, "Teléfono:", c.getInquilino().getTelefono());
+            fila(cliente, "Celular:", telefonos(c.getInquilino().getTelefono(), c.getInquilino().getTelefono2()));
             fila(cliente, "Ciudad:", c.getInquilino().getCiudad());
             fila(cliente, "Dirección:", c.getInquilino().getDireccion());
             fila(cliente, "Inmueble:", c.getInmueble().getDescripcion() + " - " + c.getInmueble().getDireccion());
@@ -83,7 +88,7 @@ public class PdfService {
 
             doc.add(new Paragraph("Favor pagar a: " + n(empresa.beneficiario()), NEGRITA));
             doc.add(new Paragraph("C.C. " + n(empresa.beneficiarioDocumento()), NORMAL));
-            doc.add(new Paragraph(n(empresa.cuentaTipo()) + ":", NORMAL));
+            doc.add(new Paragraph(cuentaBancaria(), NORMAL));
             doc.add(new Paragraph("# " + n(empresa.cuentaNumero()), NEGRITA));
             doc.add(espacio(20));
             Paragraph pie = new Paragraph("Documento generado por " + n(empresa.nombre()) + ".", PEQUENA);
@@ -118,7 +123,11 @@ public class PdfService {
             encabezadoTabla(detalle, "VALOR");
             linea(detalle, e.getConcepto(), e.getValorBruto(), false);
             linea(detalle, "Valor de administración", e.getValorAdministracion().negate(), false);
-            if (e.getOtrosDescuentos().signum() != 0) linea(detalle, "Otros descuentos", e.getOtrosDescuentos().negate(), false);
+            if (e.getDescuentos().isEmpty()) {
+                if (e.getOtrosDescuentos().signum() != 0) linea(detalle, "Otros descuentos", e.getOtrosDescuentos().negate(), false);
+            } else {
+                for (DescuentoEgreso d : e.getDescuentos()) linea(detalle, "Descuento: " + d.texto(), d.getValor().negate(), false);
+            }
             linea(detalle, "Total pagado", e.getTotalPagado(), true);
             doc.add(detalle);
             doc.add(espacio(14));
@@ -126,6 +135,10 @@ public class PdfService {
             PdfPTable letras = tabla();
             fila(letras, "Son:", NumeroALetras.pesos(e.getTotalPagado()));
             fila(letras, "Imputación contable:", e.getImputacionContable());
+            if (e.getMedioPago() != null) {
+                fila(letras, "Forma de pago:", e.getMedioPago() == MedioPago.EFECTIVO ? "Efectivo" : "Transferencia bancaria");
+            }
+            if (e.getFechaPago() != null) fila(letras, "Fecha de pago:", e.getFechaPago().format(DD_MM_YYYY));
             doc.add(letras);
             doc.add(espacio(40));
 
@@ -146,6 +159,73 @@ public class PdfService {
         } catch (DocumentException | IOException ex) {
             throw new IllegalStateException("No se pudo generar el PDF", ex);
         }
+    }
+
+    public byte[] reciboCaja(ReciboCaja r) {
+        CuentaCobro c = r.getCuentaCobro();
+        try (var out = new ByteArrayOutputStream()) {
+            Document doc = new Document(PageSize.A4, 42, 42, 36, 36);
+            PdfWriter.getInstance(doc, out);
+            doc.open();
+
+            encabezado(doc, "RECIBO DE CAJA", r.getConsecutivo(), r.getFecha().format(DD_MM_YYYY));
+            doc.add(espacio(10));
+
+            PdfPTable cliente = tabla();
+            fila(cliente, "Recibimos de:", c.getInquilino().getNombre());
+            fila(cliente, "C.C.:", c.getInquilino().getDocumento());
+            fila(cliente, "Inmueble:", c.getInmueble().getDescripcion() + " - " + c.getInmueble().getDireccion());
+            fila(cliente, "La suma de:", NumeroALetras.pesos(r.getValor()));
+            doc.add(cliente);
+            doc.add(espacio(14));
+
+            PdfPTable detalle = new PdfPTable(new float[] {4, 1.4f});
+            detalle.setWidthPercentage(100);
+            encabezadoTabla(detalle, "CONCEPTO");
+            encabezadoTabla(detalle, "VALOR");
+            linea(detalle, "Pago cuenta de cobro No. " + c.getConsecutivo() + " - " + c.getConcepto(), r.getValor(), false);
+            linea(detalle, "TOTAL RECIBIDO", r.getValor(), true);
+            doc.add(detalle);
+            doc.add(espacio(14));
+
+            PdfPTable forma = tabla();
+            fila(forma, "Forma de pago:", r.getMedio() == MedioPago.EFECTIVO ? "Efectivo" : "Banco (consignación o transferencia)");
+            fila(forma, "Fecha del pago:", r.getFecha().format(DD_MM_YYYY));
+            if (r.getObservaciones() != null) fila(forma, "Observaciones:", r.getObservaciones());
+            doc.add(forma);
+            doc.add(espacio(40));
+
+            PdfPTable firmas = new PdfPTable(2);
+            firmas.setWidthPercentage(100);
+            for (String etiqueta : new String[] {"Recibido por", "Entregado por"}) {
+                PdfPCell celda = new PdfPCell(new Phrase(etiqueta, PEQUENA));
+                celda.setBorder(Rectangle.TOP);
+                celda.setBorderColor(Color.GRAY);
+                celda.setHorizontalAlignment(Element.ALIGN_CENTER);
+                celda.setPaddingTop(4);
+                firmas.addCell(celda);
+            }
+            doc.add(firmas);
+
+            doc.close();
+            return out.toByteArray();
+        } catch (DocumentException | IOException ex) {
+            throw new IllegalStateException("No se pudo generar el PDF", ex);
+        }
+    }
+
+    /** "Bancolombia - Cuenta de ahorros" */
+    private String cuentaBancaria() {
+        String banco = n(empresa.cuentaBanco());
+        String tipo = n(empresa.cuentaTipo());
+        if (!tipo.isEmpty() && !tipo.toLowerCase(Locale.ROOT).startsWith("cuenta")) tipo = "Cuenta de " + tipo.toLowerCase(Locale.forLanguageTag("es-CO"));
+        if (banco.isEmpty() || tipo.toLowerCase(Locale.ROOT).contains(banco.toLowerCase(Locale.ROOT))) return tipo;
+        return tipo.isEmpty() ? banco : banco + " - " + tipo;
+    }
+
+    private static String telefonos(String uno, String dos) {
+        if (n(dos).isEmpty()) return uno;
+        return n(uno).isEmpty() ? dos : uno + " / " + dos;
     }
 
     // ---- utilidades de maquetación ----

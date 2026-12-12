@@ -42,6 +42,25 @@ export async function api(path, { method = 'GET', body } = {}) {
 
 /** Descarga un archivo (p. ej. un PDF) enviando el token, y lo devuelve como Blob. */
 export async function apiBlob(path) {
+  return (await apiArchivo(path)).blob
+}
+
+/** Nombre que el servidor le da al archivo (Content-Disposition), con tildes si las tiene. */
+function nombreDe(res) {
+  const cd = res.headers.get('Content-Disposition') ?? ''
+  const utf8 = /filename\*=UTF-8''([^;]+)/i.exec(cd)
+  if (utf8) {
+    try {
+      return decodeURIComponent(utf8[1])
+    } catch {
+      /* nombre mal codificado: se usa el simple */
+    }
+  }
+  return /filename="?([^";]+)"?/i.exec(cd)?.[1] ?? null
+}
+
+/** Como apiBlob, pero devuelve tambien el nombre del archivo: { blob, nombre }. */
+export async function apiArchivo(path) {
   const t = token.get()
   let res
   try {
@@ -57,5 +76,5 @@ export async function apiBlob(path) {
     const data = await res.json().catch(() => null)
     throw new ApiError(res.status, data?.mensaje ?? 'No se pudo descargar el archivo')
   }
-  return res.blob()
+  return { blob: await res.blob(), nombre: nombreDe(res) }
 }

@@ -1,5 +1,6 @@
 package co.inmobiliaria360.web;
 
+import co.inmobiliaria360.domain.MedioPago;
 import co.inmobiliaria360.service.BancoService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.DecimalMax;
@@ -37,7 +38,8 @@ public class BancoController {
                                     @NotBlank @Size(max = 400) String concepto,
                                     @DecimalMin("0.0") @DecimalMax(TOPE) BigDecimal ingreso,
                                     @DecimalMin("0.0") @DecimalMax(TOPE) BigDecimal gasto,
-                                    @DecimalMin("0.0") @DecimalMax(TOPE) BigDecimal administracion) {}
+                                    @DecimalMin("0.0") @DecimalMax(TOPE) BigDecimal administracion,
+                                    MedioPago medio) {}
 
     private final BancoService servicio;
 
@@ -46,22 +48,25 @@ public class BancoController {
     }
 
     @GetMapping
-    public BancoService.Cuadre cuadre(@RequestParam @Pattern(regexp = PERIODO, message = "debe tener formato AAAA-MM") String periodo) {
-        return servicio.cuadre(periodo);
+    public BancoService.Cuadre cuadre(@RequestParam @Pattern(regexp = PERIODO, message = "debe tener formato AAAA-MM") String periodo,
+                                      @RequestParam(defaultValue = "BANCO") MedioPago medio) {
+        return servicio.cuadre(periodo, medio);
     }
 
     @GetMapping("/csv")
-    public ResponseEntity<byte[]> csv(@RequestParam @Pattern(regexp = PERIODO, message = "debe tener formato AAAA-MM") String periodo) {
+    public ResponseEntity<byte[]> csv(@RequestParam @Pattern(regexp = PERIODO, message = "debe tener formato AAAA-MM") String periodo,
+                                      @RequestParam(defaultValue = "BANCO") MedioPago medio) {
+        String nombre = (medio == MedioPago.EFECTIVO ? "cuadre-caja-" : "cuadre-banco-") + periodo + ".csv";
         return ResponseEntity.ok()
                 .contentType(new MediaType("text", "csv", java.nio.charset.StandardCharsets.UTF_8))
-                .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment().filename("cuadre-banco-" + periodo + ".csv").build().toString())
+                .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment().filename(nombre).build().toString())
                 .header("X-Content-Type-Options", "nosniff")
-                .body(servicio.csv(periodo));
+                .body(servicio.csv(periodo, medio));
     }
 
     @PostMapping("/movimientos")
     public ResponseEntity<Void> crear(@Valid @RequestBody MovimientoRequest r) {
-        servicio.crearManual(r.fecha(), r.concepto(), r.ingreso(), r.gasto(), r.administracion());
+        servicio.crearManual(r.fecha(), r.concepto(), r.ingreso(), r.gasto(), r.administracion(), r.medio());
         return ResponseEntity.status(HttpStatus.CREATED).build();
     }
 

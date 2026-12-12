@@ -27,6 +27,7 @@ public class InquilinoController {
             @NotBlank @Size(max = 30) String documento,
             @Email @Size(max = 150) String email,
             @Size(max = 30) String telefono,
+            @Size(max = 30) String telefono2,
             @Size(max = 80) String ciudad,
             @Size(max = 200) String direccion,
             Boolean activo) {}
@@ -66,6 +67,7 @@ public class InquilinoController {
         i.setDocumento(r.documento().trim());
         i.setEmail(vacioANulo(r.email()));
         i.setTelefono(vacioANulo(r.telefono()));
+        i.setTelefono2(vacioANulo(r.telefono2()));
         i.setCiudad(vacioANulo(r.ciudad()));
         i.setDireccion(vacioANulo(r.direccion()));
         if (r.activo() != null) i.setActivo(r.activo());

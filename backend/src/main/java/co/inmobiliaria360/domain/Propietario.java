@@ -12,6 +12,7 @@ public class Propietario {
     private String documento;
     private String email;
     private String telefono;
+    private String telefono2;
     private String banco;
     private String tipoCuenta;
     private String numeroCuenta;

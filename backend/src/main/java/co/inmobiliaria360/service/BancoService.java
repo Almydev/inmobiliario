@@ -1,5 +1,6 @@
 package co.inmobiliaria360.service;
 
+import co.inmobiliaria360.domain.MedioPago;
 import co.inmobiliaria360.domain.MovimientoBanco;
 import co.inmobiliaria360.repository.MovimientoBancoRepository;
 import java.math.BigDecimal;
@@ -13,14 +14,14 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
-/** Cuadre de banco: el saldo no se guarda, se calcula acumulando ingreso - gasto en orden de fecha e id. */
+/** Cuadre de banco y de caja (efectivo), cada uno con su propio saldo. El saldo no se guarda, se calcula acumulando ingreso - gasto en orden de fecha e id. */
 @Service
 public class BancoService {
 
     public record Linea(Long id, LocalDate fecha, String concepto, BigDecimal administracion, BigDecimal ingreso,
                         BigDecimal gasto, BigDecimal saldo, String origen, boolean manual) {}
 
-    public record Cuadre(String periodo, BigDecimal saldoInicial, BigDecimal totalIngresos, BigDecimal totalGastos,
+    public record Cuadre(String periodo, MedioPago medio, BigDecimal saldoInicial, BigDecimal totalIngresos, BigDecimal totalGastos,
                          BigDecimal totalAdministracion, BigDecimal saldoFinal, List<Linea> movimientos) {}
 
     private final MovimientoBancoRepository repo;
@@ -31,16 +32,22 @@ public class BancoService {
 
     @Transactional(readOnly = true)
     public Cuadre cuadre(String periodo) {
+        return cuadre(periodo, MedioPago.BANCO);
+    }
+
+    @Transactional(readOnly = true)
+    public Cuadre cuadre(String periodo, MedioPago medio) {
         YearMonth ym = CuentaCobroService.parsePeriodo(periodo);
+        MedioPago m0 = medio == null ? MedioPago.BANCO : medio;
         LocalDate desde = ym.atDay(1);
-        BigDecimal saldo = repo.saldoAntesDe(desde);
+        BigDecimal saldo = repo.saldoAntesDe(m0, desde);
         BigDecimal inicial = saldo;
         BigDecimal ingresos = BigDecimal.ZERO;
         BigDecimal gastos = BigDecimal.ZERO;
         BigDecimal admin = BigDecimal.ZERO;
 
         List<Linea> lineas = new ArrayList<>();
-        for (MovimientoBanco m : repo.entre(desde, ym.atEndOfMonth())) {
+        for (MovimientoBanco m : repo.entre(m0, desde, ym.atEndOfMonth())) {
             saldo = saldo.add(m.getIngreso()).subtract(m.getGasto());
             ingresos = ingresos.add(m.getIngreso());
             gastos = gastos.add(m.getGasto());
@@ -48,11 +55,17 @@ public class BancoService {
             lineas.add(new Linea(m.getId(), m.getFecha(), m.getConcepto(), m.getAdministracion(), m.getIngreso(),
                     m.getGasto(), saldo, origen(m), m.getCuentaCobro() == null && m.getComprobanteEgreso() == null));
         }
-        return new Cuadre(periodo, inicial, ingresos, gastos, admin, saldo, lineas);
+        return new Cuadre(periodo, m0, inicial, ingresos, gastos, admin, saldo, lineas);
     }
 
     @Transactional
     public MovimientoBanco crearManual(LocalDate fecha, String concepto, BigDecimal ingreso, BigDecimal gasto, BigDecimal administracion) {
+        return crearManual(fecha, concepto, ingreso, gasto, administracion, MedioPago.BANCO);
+    }
+
+    @Transactional
+    public MovimientoBanco crearManual(LocalDate fecha, String concepto, BigDecimal ingreso, BigDecimal gasto,
+                                       BigDecimal administracion, MedioPago medio) {
         BigDecimal i = ingreso == null ? BigDecimal.ZERO : ingreso;
         BigDecimal g = gasto == null ? BigDecimal.ZERO : gasto;
         if (i.signum() < 0 || g.signum() < 0) {
@@ -66,6 +79,7 @@ public class BancoService {
         }
         MovimientoBanco m = new MovimientoBanco();
         m.setFecha(fecha);
+        m.setMedio(medio == null ? MedioPago.BANCO : medio);
         m.setConcepto(concepto.trim());
         m.setIngreso(i);
         m.setGasto(g);
@@ -85,7 +99,11 @@ public class BancoService {
 
     /** CSV compatible con Excel (UTF-8 con BOM, separador ;). Neutraliza celdas que empiezan con = + - @ (inyeccion de formulas). */
     public byte[] csv(String periodo) {
-        Cuadre c = cuadre(periodo);
+        return csv(periodo, MedioPago.BANCO);
+    }
+
+    public byte[] csv(String periodo, MedioPago medio) {
+        Cuadre c = cuadre(periodo, medio);
         StringBuilder sb = new StringBuilder("﻿");
         sb.append("FECHA;CONCEPTO;ADMINISTRACION;INGRESO;GASTO;SALDO\r\n");
         sb.append(";Saldo inicial;;;;").append(c.saldoInicial().toPlainString()).append("\r\n");
@@ -111,8 +129,8 @@ public class BancoService {
     }
 
     private static String origen(MovimientoBanco m) {
-        if (m.getCuentaCobro() != null) return "Cuenta de cobro " + m.getCuentaCobro().getConsecutivo();
-        if (m.getComprobanteEgreso() != null) return "Egreso " + m.getComprobanteEgreso().getConsecutivo();
+        if (m.getCuentaCobro() != null) return "Recibo de caja · cuenta de cobro " + m.getCuentaCobro().getConsecutivo();
+        if (m.getComprobanteEgreso() != null) return "Comprobante de egreso " + m.getComprobanteEgreso().getConsecutivo();
         return "Manual";
     }
 }
