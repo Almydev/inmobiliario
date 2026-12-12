@@ -1,13 +1,14 @@
 import { useEffect, useState } from 'react'
 import { api } from '../api'
-import { claseInput, mesActual, moneda } from '../lib'
+import { claseInput, descuentosParaEnviar, mesActual, moneda } from '../lib'
 import { useBloqueo } from '../hooks'
 import Boton from './Boton'
+import EditorDescuentos from './EditorDescuentos'
 import ModalBase from './ModalBase'
 
 /**
  * Formulario "nuevo documento" compartido: elige inmueble y mes, y agrega los campos propios de cada documento.
- * `campos`: [{ nombre, etiqueta, tipo: 'checkbox' | 'number' | 'text', inicial, min, max, ayuda }]
+ * `campos`: [{ nombre, etiqueta, tipo: 'checkbox' | 'number' | 'text' | 'descuentos', inicial, min, max, ayuda }]
  * `etiquetaInmueble(inmueble)` arma el texto de cada opcion; `filtro(inmueble)` decide cuales se ofrecen.
  */
 export default function ModalNuevoDocumento({ titulo, base, filtro, etiquetaInmueble, campos, ayudaVacio, onCerrar, onCreada }) {
@@ -37,7 +38,8 @@ export default function ModalNuevoDocumento({ titulo, base, filtro, etiquetaInmu
       const body = { inmuebleId: Number(inmuebleId), periodo }
       for (const c of campos) {
         const v = valores[c.nombre]
-        body[c.nombre] = c.tipo === 'number' ? (v === '' ? null : Number(v)) : v
+        if (c.tipo === 'descuentos') body[c.nombre] = descuentosParaEnviar(v)
+        else body[c.nombre] = c.tipo === 'number' ? (v === '' ? null : Number(v)) : v
       }
       await api(base, { method: 'POST', body })
       onCreada()
@@ -65,7 +67,9 @@ export default function ModalNuevoDocumento({ titulo, base, filtro, etiquetaInmu
           <input id="periodo" type="month" required value={periodo} onChange={(e) => setPeriodo(e.target.value)} className={`${claseInput} w-full`} />
         </div>
         {campos.map((c) =>
-          c.tipo === 'checkbox' ? (
+          c.tipo === 'descuentos' ? (
+            <EditorDescuentos key={c.nombre} valor={valores[c.nombre]} onCambio={(v) => setValores({ ...valores, [c.nombre]: v })} />
+          ) : c.tipo === 'checkbox' ? (
             <label key={c.nombre} className="flex items-center gap-2 text-sm">
               <input type="checkbox" checked={Boolean(valores[c.nombre])} onChange={(e) => setValores({ ...valores, [c.nombre]: e.target.checked })} className="h-4 w-4 accent-primary" />
               {c.etiqueta}

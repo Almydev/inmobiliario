@@ -1,15 +1,21 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { api, apiBlob } from '../api'
+import { api, apiArchivo } from '../api'
 import { useBloqueo } from '../hooks'
-import { claseInput, mesActual, moneda } from '../lib'
+import { MEDIOS, claseInput, descargar, mesActual, moneda, nombreMes } from '../lib'
+import { compartirArchivo, enlaceChat, esMovil, numeroWhatsApp } from '../whatsapp'
 import Boton from './Boton'
+import ModalPago from './ModalPago'
 
 /**
  * Pantalla comun de documentos (cuentas de cobro y comprobantes de egreso):
- * listado por mes, generar, ver PDF, enviar (uno o en lote) y marcar pagado.
+ * listado por mes, generar, ver o descargar el PDF, enviar (uno o en lote), registrar el pago y acciones extra.
  *
  * `cfg`: { titulo, descripcion, base, singular, genero ('f'|'m'), persona, personaEmail, personaEtiqueta,
- *          textoGenerarMes, mensajeGenerarMes(r), Modal, textoNuevo }
+ *          textoGenerarMes, mensajeGenerarMes(r), Modal, textoNuevo,
+ *          pago: { titulo, medios, conObservaciones, exito(fila, r) },
+ *          whatsapp?: { telefono: campo, mensaje(fila) },
+ *          detallePago?(fila) -> nodo, detalleTotal?(fila) -> nodo,
+ *          extras?: [{ texto, visible(fila), Modal }] }
  */
 export default function DocumentosPage({ cfg }) {
   const f = cfg.genero === 'f'
@@ -27,6 +33,8 @@ export default function DocumentosPage({ cfg }) {
   const [ocupado, setOcupado] = useState(false)
   const [aviso, setAviso] = useState(null) // { tipo: 'ok' | 'error', texto }
   const [modal, setModal] = useState(false)
+  const [pagando, setPagando] = useState(null) // fila a la que se le registra el pago
+  const [extra, setExtra] = useState(null) // { accion, fila }
   const bloquear = useBloqueo()
 
   const cargar = useCallback(async () => {
@@ -46,6 +54,8 @@ export default function DocumentosPage({ cfg }) {
   }, [cargar])
 
   const cerrarModal = useCallback(() => setModal(false), [])
+  const cerrarPago = useCallback(() => setPagando(null), [])
+  const cerrarExtra = useCallback(() => setExtra(null), [])
 
   function accion(fn, exito) {
     return bloquear(async () => {
@@ -53,9 +63,9 @@ export default function DocumentosPage({ cfg }) {
       setAviso(null)
       try {
         const r = await fn()
-        setAviso({ tipo: 'ok', texto: typeof exito === 'function' ? exito(r) : exito })
+        if (exito) setAviso({ tipo: 'ok', texto: typeof exito === 'function' ? exito(r) : exito })
       } catch (err) {
-        setAviso({ tipo: 'error', texto: err.message })
+        if (err?.name !== 'AbortError') setAviso({ tipo: 'error', texto: err.message })
       } finally {
         await cargar() // aun con error se refresca: otro clic o pestaña pudo cambiar el estado
         setOcupado(false)
@@ -64,12 +74,56 @@ export default function DocumentosPage({ cfg }) {
   }
 
   async function verPdf(fila) {
+    // La pestaña se abre en el mismo clic (si se abre despues de esperar la descarga, el navegador la bloquea)
+    const ventana = window.open('', '_blank')
     try {
-      const blob = await apiBlob(`${cfg.base}/${fila.id}/pdf`)
-      window.open(URL.createObjectURL(blob), '_blank', 'noopener')
+      const { blob } = await apiArchivo(`${cfg.base}/${fila.id}/pdf`)
+      const url = URL.createObjectURL(blob)
+      if (ventana) ventana.location.href = url
+      else window.open(url, '_blank', 'noopener')
+    } catch (err) {
+      ventana?.close()
+      setAviso({ tipo: 'error', texto: err.message })
+    }
+  }
+
+  async function descargarPdf(fila) {
+    try {
+      const { blob, nombre } = await apiArchivo(`${cfg.base}/${fila.id}/pdf`)
+      descargar(blob, nombre ?? `${cfg.singular} ${fila.consecutivo}.pdf`)
     } catch (err) {
       setAviso({ tipo: 'error', texto: err.message })
     }
+  }
+
+  function enviarWhatsApp(fila) {
+    const numero = numeroWhatsApp(fila[cfg.whatsapp.telefono])
+    if (!numero) {
+      setAviso({ tipo: 'error', texto: `${fila[cfg.persona]} no tiene un celular principal válido. Corrígelo en ${cfg.personaEtiqueta}s.` })
+      return undefined
+    }
+    const texto = cfg.whatsapp.mensaje(fila)
+    const movil = esMovil()
+    // En el computador la ventana del chat se abre ya, dentro del clic, para que el navegador no la bloquee
+    const ventana = movil ? null : window.open('', '_blank')
+    return accion(async () => {
+      try {
+        const { blob, nombre } = await apiArchivo(`${cfg.base}/${fila.id}/pdf`)
+        const archivo = new File([blob], nombre ?? `${cfg.singular} ${fila.consecutivo}.pdf`, { type: 'application/pdf' })
+        if (movil && (await compartirArchivo(archivo, texto))) {
+          await api(`${cfg.base}/${fila.id}/whatsapp`, { method: 'POST' })
+          return `No. ${fila.consecutivo} compartida por WhatsApp.`
+        }
+        descargar(blob, archivo.name)
+        if (ventana) ventana.location.href = enlaceChat(numero, texto)
+        else window.open(enlaceChat(numero, texto), '_blank', 'noopener')
+        await api(`${cfg.base}/${fila.id}/whatsapp`, { method: 'POST' })
+        return `Se abrió el chat de WhatsApp de ${fila[cfg.persona]} y se descargó «${archivo.name}». Adjúntalo en el chat para enviarlo.`
+      } catch (err) {
+        ventana?.close()
+        throw err
+      }
+    }, (m) => m)
   }
 
   const generarMes = () =>
@@ -78,8 +132,13 @@ export default function DocumentosPage({ cfg }) {
   const enviar = (fila) =>
     accion(() => api(`${cfg.base}/${fila.id}/enviar`, { method: 'POST' }), `No. ${fila.consecutivo} enviado a ${fila[cfg.personaEmail]}.`)
 
-  const pagar = (fila) =>
-    accion(() => api(`${cfg.base}/${fila.id}/pagar`, { method: 'POST' }), `No. ${fila.consecutivo} registrado como ${f ? 'pagada' : 'pagado'} en el cuadre de banco.`)
+  async function registrarPago(body) {
+    const fila = pagando
+    const r = await api(`${cfg.base}/${fila.id}/pagar`, { method: 'POST', body })
+    setPagando(null)
+    setAviso({ tipo: 'ok', texto: cfg.pago.exito(fila, r) })
+    cargar()
+  }
 
   const enviarSeleccion = () =>
     accion(
@@ -103,6 +162,8 @@ export default function DocumentosPage({ cfg }) {
 
   const total = filas.reduce((s, x) => s + Number(x.total), 0)
   const Modal = cfg.Modal
+  const ModalExtra = extra?.accion.Modal
+  const boton = 'text-ink-soft transition hover:text-ink disabled:opacity-50'
 
   return (
     <div className="mx-auto max-w-6xl animate-rise">
@@ -164,8 +225,9 @@ export default function DocumentosPage({ cfg }) {
             )}
             {filas.map((fila) => {
               const est = ESTADOS[fila.estado]
+              const medio = fila.medioPago && MEDIOS[fila.medioPago]
               return (
-                <tr key={fila.id} className="border-t border-line/40 transition hover:bg-page">
+                <tr key={fila.id} className="border-t border-line/40 align-top transition hover:bg-page">
                   <td className="px-4 py-3">
                     {fila.estado === 'BORRADOR' && (
                       <input
@@ -183,20 +245,40 @@ export default function DocumentosPage({ cfg }) {
                     <span className="block text-xs text-ink-soft/70">{fila[cfg.personaEmail] ?? 'Sin correo'}</span>
                   </td>
                   <td className="px-4 py-3">{fila.inmueble}</td>
-                  <td className="px-4 py-3 text-right tabular-nums">{moneda.format(fila.total)}</td>
-                  <td className="px-4 py-3"><span className={`rounded-full px-2.5 py-1 text-xs font-medium ${est.clase}`}>{est.texto}</span></td>
-                  <td className="whitespace-nowrap px-4 py-3 text-right text-sm font-medium">
-                    <button onClick={() => verPdf(fila)} className="text-ink-soft transition hover:text-ink">PDF</button>
-                    {fila.estado !== 'PAGADO' && (
-                      <>
-                        <button onClick={() => enviar(fila)} disabled={ocupado} className="ml-4 text-ink-soft transition hover:text-ink disabled:opacity-50">
-                          {fila.estado === 'ENVIADO' ? 'Reenviar' : 'Enviar'}
-                        </button>
-                        <button onClick={() => pagar(fila)} disabled={ocupado} className="ml-4 text-emerald-700 transition hover:text-emerald-900 dark:text-emerald-400 dark:hover:text-emerald-300 disabled:opacity-50">
-                          Marcar {f ? 'pagada' : 'pagado'}
-                        </button>
-                      </>
-                    )}
+                  <td className="px-4 py-3 text-right tabular-nums">
+                    {moneda.format(fila.total)}
+                    {cfg.detalleTotal?.(fila)}
+                  </td>
+                  <td className="px-4 py-3">
+                    <div className="flex flex-wrap gap-1">
+                      <span className={`rounded-full px-2.5 py-1 text-xs font-medium ${est.clase}`}>{est.texto}</span>
+                      {medio && <span className={`rounded-full px-2.5 py-1 text-xs font-medium ${medio.clase}`}>{medio.texto}</span>}
+                    </div>
+                    {fila.estado === 'PAGADO' && cfg.detallePago?.(fila)}
+                  </td>
+                  <td className="px-4 py-3 text-right text-sm font-medium">
+                    <div className="flex flex-wrap justify-end gap-x-4 gap-y-1">
+                      <button onClick={() => verPdf(fila)} className={boton}>Ver</button>
+                      <button onClick={() => descargarPdf(fila)} className={boton}>Descargar</button>
+                      {fila.estado !== 'PAGADO' && (
+                        <>
+                          {cfg.whatsapp && (
+                            <button onClick={() => enviarWhatsApp(fila)} disabled={ocupado} className="text-emerald-700 transition hover:text-emerald-900 disabled:opacity-50 dark:text-emerald-400 dark:hover:text-emerald-300">
+                              WhatsApp
+                            </button>
+                          )}
+                          <button onClick={() => enviar(fila)} disabled={ocupado} className={boton}>
+                            {fila.estado === 'ENVIADO' ? 'Reenviar correo' : 'Correo'}
+                          </button>
+                          {cfg.extras?.filter((a) => a.visible(fila)).map((a) => (
+                            <button key={a.texto} onClick={() => setExtra({ accion: a, fila })} disabled={ocupado} className={boton}>{a.texto}</button>
+                          ))}
+                          <button onClick={() => setPagando(fila)} disabled={ocupado} className="text-emerald-700 transition hover:text-emerald-900 disabled:opacity-50 dark:text-emerald-400 dark:hover:text-emerald-300">
+                            Registrar pago
+                          </button>
+                        </>
+                      )}
+                    </div>
                   </td>
                 </tr>
               )
@@ -220,6 +302,29 @@ export default function DocumentosPage({ cfg }) {
           onCreada={() => {
             setModal(false)
             setAviso({ tipo: 'ok', texto: `${cfg.singular} cread${f ? 'a' : 'o'}.` })
+            cargar()
+          }}
+        />
+      )}
+
+      {pagando && (
+        <ModalPago
+          titulo={`${cfg.pago.titulo} · No. ${pagando.consecutivo}`}
+          resumen={`${pagando[cfg.persona]} · ${pagando.inmueble} · ${nombreMes(pagando.periodo)} · ${moneda.format(pagando.total)}`}
+          medios={cfg.pago.medios}
+          conObservaciones={cfg.pago.conObservaciones}
+          onConfirmar={registrarPago}
+          onCerrar={cerrarPago}
+        />
+      )}
+
+      {extra && (
+        <ModalExtra
+          fila={extra.fila}
+          onCerrar={cerrarExtra}
+          onListo={(texto) => {
+            setExtra(null)
+            setAviso({ tipo: 'ok', texto })
             cargar()
           }}
         />

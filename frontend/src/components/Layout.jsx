@@ -10,9 +10,10 @@ const ENLACES = [
   { a: '/inquilinos', texto: 'Inquilinos' },
   { a: '/inmuebles', texto: 'Inmuebles' },
   { a: '/cuentas-cobro', texto: 'Cuentas de cobro' },
+  { a: '/recibos-caja', texto: 'Recibos de caja' },
   { a: '/cartera', texto: 'Cartera' },
   { a: '/comprobantes-egreso', texto: 'Comprobantes de egreso' },
-  { a: '/banco', texto: 'Cuadre de banco' },
+  { a: '/banco', texto: 'Banco y caja' },
 ]
 
 function Marca() {

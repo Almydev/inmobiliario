@@ -1,8 +1,9 @@
 import { Fragment, useCallback, useEffect, useMemo, useState } from 'react'
 import { api, apiBlob } from '../api'
 import Boton from '../components/Boton'
+import ModalPago from '../components/ModalPago'
 import { useBloqueo } from '../hooks'
-import { claseInput, moneda } from '../lib'
+import { MEDIOS_INGRESO, claseInput, moneda, nombreMes } from '../lib'
 
 const COLOR_RANGO = ['bg-emerald-500', 'bg-amber-400', 'bg-orange-500', 'bg-red-500', 'bg-red-700']
 
@@ -93,7 +94,16 @@ export default function Cartera() {
   }
 
   const reenviar = (c, nombre) => accion(() => api(`/api/cuentas-cobro/${c.id}/enviar`, { method: 'POST' }), `Cuenta No. ${c.consecutivo} enviada de nuevo a ${nombre}.`)
-  const pagar = (c) => accion(() => api(`/api/cuentas-cobro/${c.id}/pagar`, { method: 'POST' }), `Cuenta No. ${c.consecutivo} registrada como pagada.`)
+  const [pagando, setPagando] = useState(null) // { c, nombre }
+  const cerrarPago = useCallback(() => setPagando(null), [])
+
+  async function registrarPago(body) {
+    const { c } = pagando
+    const r = await api(`/api/cuentas-cobro/${c.id}/pagar`, { method: 'POST', body })
+    setPagando(null)
+    setAviso({ tipo: 'ok', texto: `Pago de la cuenta No. ${c.consecutivo} registrado con el recibo de caja No. ${r.reciboConsecutivo}.` })
+    cargar()
+  }
 
   const totalRangos = datos ? datos.rangos.reduce((s, r) => s + Number(r.valor), 0) : 0
 
@@ -199,7 +209,7 @@ export default function Cartera() {
                         <td className="whitespace-nowrap px-4 py-2 text-right font-medium">
                           <button onClick={() => verPdf(c)} className="text-ink-soft transition hover:text-ink">PDF</button>
                           <button onClick={() => reenviar(c, i.nombre)} disabled={ocupado || !i.email} title={i.email ? '' : 'El inquilino no tiene correo'} className="ml-4 text-ink-soft transition hover:text-ink disabled:opacity-40">Reenviar</button>
-                          <button onClick={() => pagar(c)} disabled={ocupado} className="ml-4 text-emerald-700 transition hover:text-emerald-900 disabled:opacity-50 dark:text-emerald-400 dark:hover:text-emerald-300">Marcar pagada</button>
+                          <button onClick={() => setPagando({ c, nombre: i.nombre })} disabled={ocupado} className="ml-4 text-emerald-700 transition hover:text-emerald-900 disabled:opacity-50 dark:text-emerald-400 dark:hover:text-emerald-300">Registrar pago</button>
                         </td>
                       </tr>
                     ))}
@@ -212,6 +222,17 @@ export default function Cartera() {
       <div className="mt-4">
         <Boton variante="suave" onClick={cargar} disabled={ocupado} type="button">Actualizar</Boton>
       </div>
+
+      {pagando && (
+        <ModalPago
+          titulo={`Recibo de caja · cuenta No. ${pagando.c.consecutivo}`}
+          resumen={`${pagando.nombre} · ${pagando.c.inmueble} · ${nombreMes(pagando.c.periodo)} · ${moneda.format(pagando.c.total)}`}
+          medios={MEDIOS_INGRESO}
+          conObservaciones
+          onConfirmar={registrarPago}
+          onCerrar={cerrarPago}
+        />
+      )}
     </div>
   )
 }

@@ -3,7 +3,9 @@ import { api, apiBlob } from '../api'
 import Boton from '../components/Boton'
 import ModalBase from '../components/ModalBase'
 import { useBloqueo } from '../hooks'
-import { claseInput, mesActual, moneda } from '../lib'
+import { claseInput, descargar as guardarArchivo, hoy, mesActual, moneda } from '../lib'
+
+const CUENTAS = { BANCO: 'Banco', EFECTIVO: 'Caja (efectivo)' }
 
 const fecha = (iso) => new Date(`${iso}T00:00:00`).toLocaleDateString('es-CO', { day: '2-digit', month: 'short' })
 
@@ -17,11 +19,11 @@ function Resumen({ titulo, valor, tono }) {
   )
 }
 
-function ModalMovimiento({ periodo, onCerrar, onCreado }) {
+function ModalMovimiento({ periodo, medio, onCerrar, onCreado }) {
   const [tipo, setTipo] = useState('gasto')
   const [fechaMov, setFechaMov] = useState(() => {
-    const hoy = new Date().toISOString().slice(0, 10)
-    return hoy.startsWith(periodo) ? hoy : `${periodo}-01`
+    const h = hoy()
+    return h.startsWith(periodo) ? h : `${periodo}-01`
   })
   const [concepto, setConcepto] = useState('')
   const [valor, setValor] = useState('')
@@ -37,7 +39,7 @@ function ModalMovimiento({ periodo, onCerrar, onCreado }) {
       try {
         await api('/api/banco/movimientos', {
           method: 'POST',
-          body: { fecha: fechaMov, concepto, [tipo]: Number(valor) },
+          body: { fecha: fechaMov, concepto, medio, [tipo]: Number(valor) },
         })
         onCreado()
       } catch (err) {
@@ -48,8 +50,12 @@ function ModalMovimiento({ periodo, onCerrar, onCreado }) {
   }
 
   return (
-    <ModalBase titulo="Movimiento manual" onCerrar={onCerrar} onSubmit={enviar}>
-      <p className="mt-1 text-sm text-ink-soft/80">Para lo que no viene de un documento: gravámenes, comisiones, ajustes.</p>
+    <ModalBase titulo={`Movimiento manual · ${CUENTAS[medio]}`} onCerrar={onCerrar} onSubmit={enviar}>
+      <p className="mt-1 text-sm text-ink-soft/80">
+        {medio === 'EFECTIVO'
+          ? 'Para lo que entra o sale de la caja sin documento: compras menores, consignar el efectivo al banco, ajustes.'
+          : 'Para lo que no viene de un documento: gravámenes, comisiones, ajustes.'}
+      </p>
       <div className="mt-5 space-y-4">
         <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Tipo de movimiento">
           {[['gasto', 'Gasto'], ['ingreso', 'Ingreso']].map(([v, t]) => (
@@ -88,6 +94,7 @@ function ModalMovimiento({ periodo, onCerrar, onCreado }) {
 }
 
 export default function CuadreBanco() {
+  const [medio, setMedio] = useState('BANCO')
   const [periodo, setPeriodo] = useState(mesActual())
   const [datos, setDatos] = useState(null)
   const [cargando, setCargando] = useState(true)
@@ -97,14 +104,14 @@ export default function CuadreBanco() {
   const cargar = useCallback(async () => {
     setCargando(true)
     try {
-      setDatos(await api(`/api/banco?periodo=${periodo}`))
+      setDatos(await api(`/api/banco?periodo=${periodo}&medio=${medio}`))
       setAviso(null)
     } catch (err) {
       setAviso({ tipo: 'error', texto: err.message })
     } finally {
       setCargando(false)
     }
-  }, [periodo])
+  }, [periodo, medio])
 
   useEffect(() => {
     cargar()
@@ -129,13 +136,8 @@ export default function CuadreBanco() {
 
   async function descargar() {
     try {
-      const blob = await apiBlob(`/api/banco/csv?periodo=${periodo}`)
-      const url = URL.createObjectURL(blob)
-      const a = document.createElement('a')
-      a.href = url
-      a.download = `cuadre-banco-${periodo}.csv`
-      a.click()
-      URL.revokeObjectURL(url)
+      const blob = await apiBlob(`/api/banco/csv?periodo=${periodo}&medio=${medio}`)
+      guardarArchivo(blob, `${medio === 'EFECTIVO' ? 'cuadre-caja' : 'cuadre-banco'}-${periodo}.csv`)
     } catch (err) {
       setAviso({ tipo: 'error', texto: err.message })
     }
@@ -145,8 +147,8 @@ export default function CuadreBanco() {
     <div className="mx-auto max-w-6xl animate-rise">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="font-display text-3xl text-ink">Cuadre de banco</h1>
-          <p className="mt-1 text-sm text-ink-soft/80">Ingresos, gastos y saldo del mes. Los pagos de cuentas de cobro y egresos aparecen solos.</p>
+          <h1 className="font-display text-3xl text-ink">Cuadre de banco y caja</h1>
+          <p className="mt-1 text-sm text-ink-soft/80">Ingresos, gastos y saldo del mes. Los recibos de caja y los pagos a propietarios aparecen solos, en banco o en caja según cómo se pagaron.</p>
         </div>
         <div className="flex flex-wrap gap-2">
           <Boton variante="suave" onClick={descargar} disabled={!datos}>Descargar CSV</Boton>
@@ -154,7 +156,21 @@ export default function CuadreBanco() {
         </div>
       </header>
 
-      <div className="mt-6">
+      <div className="mt-6 flex flex-wrap items-center gap-3">
+        <div className="inline-flex rounded-xl border border-line bg-surface p-1" role="tablist" aria-label="Cuenta">
+          {Object.entries(CUENTAS).map(([v, t]) => (
+            <button
+              key={v}
+              type="button"
+              role="tab"
+              aria-selected={medio === v}
+              onClick={() => setMedio(v)}
+              className={`rounded-lg px-4 py-1.5 text-sm font-medium transition ${medio === v ? 'bg-primary text-on-primary' : 'text-ink-soft hover:text-ink'}`}
+            >
+              {t}
+            </button>
+          ))}
+        </div>
         <input type="month" value={periodo} onChange={(e) => e.target.value && setPeriodo(e.target.value)} aria-label="Mes" className={claseInput} />
       </div>
 
@@ -186,7 +202,7 @@ export default function CuadreBanco() {
           <tbody>
             {cargando && <tr><td colSpan={7} className="px-4 py-10 text-center text-ink-soft/70">Cargando…</td></tr>}
             {!cargando && datos && datos.movimientos.length === 0 && (
-              <tr><td colSpan={7} className="px-4 py-10 text-center text-ink-soft/70">No hay movimientos este mes.</td></tr>
+              <tr><td colSpan={7} className="px-4 py-10 text-center text-ink-soft/70">No hay movimientos de {CUENTAS[medio].toLowerCase()} este mes.</td></tr>
             )}
             {!cargando && datos && datos.movimientos.length > 0 && (
               <tr className="border-t border-line/40 bg-page/60 text-ink-soft">
@@ -223,6 +239,7 @@ export default function CuadreBanco() {
       {modal && (
         <ModalMovimiento
           periodo={periodo}
+          medio={medio}
           onCerrar={cerrar}
           onCreado={() => {
             setModal(false)
