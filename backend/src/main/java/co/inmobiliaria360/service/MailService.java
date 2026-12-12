@@ -29,6 +29,7 @@ public class MailService {
         try {
             var msg = sender.createMimeMessage();
             var h = new MimeMessageHelper(msg, true, "UTF-8");
+            h.setEncodeFilenames(true); // el nombre del adjunto lleva tildes (nombre del inquilino)
             h.setFrom(from, empresa.nombre());
             h.setTo(para);
             h.setSubject(asunto);

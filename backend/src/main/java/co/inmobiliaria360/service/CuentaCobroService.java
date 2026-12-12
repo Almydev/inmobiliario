@@ -3,10 +3,14 @@ package co.inmobiliaria360.service;
 import co.inmobiliaria360.config.EmpresaProps;
 import co.inmobiliaria360.domain.CuentaCobro;
 import co.inmobiliaria360.domain.EstadoDocumento;
+import co.inmobiliaria360.domain.MedioPago;
 import co.inmobiliaria360.domain.MovimientoBanco;
+import co.inmobiliaria360.domain.ReciboCaja;
 import co.inmobiliaria360.repository.CuentaCobroRepository;
 import co.inmobiliaria360.repository.InmuebleRepository;
 import co.inmobiliaria360.repository.MovimientoBancoRepository;
+import co.inmobiliaria360.repository.ReciboCajaRepository;
+import co.inmobiliaria360.util.NombreArchivo;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
@@ -31,17 +35,19 @@ public class CuentaCobroService {
     private final CuentaCobroRepository cuentas;
     private final InmuebleRepository inmuebles;
     private final MovimientoBancoRepository movimientos;
+    private final ReciboCajaRepository recibos;
     private final PdfService pdf;
     private final MailService mail;
     private final EmpresaProps empresa;
     private final Set<Long> enviando = ConcurrentHashMap.newKeySet();
 
     public CuentaCobroService(CuentaCobroRepository cuentas, InmuebleRepository inmuebles,
-                              MovimientoBancoRepository movimientos, PdfService pdf, MailService mail,
-                              EmpresaProps empresa) {
+                              MovimientoBancoRepository movimientos, ReciboCajaRepository recibos,
+                              PdfService pdf, MailService mail, EmpresaProps empresa) {
         this.cuentas = cuentas;
         this.inmuebles = inmuebles;
         this.movimientos = movimientos;
+        this.recibos = recibos;
         this.pdf = pdf;
         this.mail = mail;
         this.empresa = empresa;
@@ -113,6 +119,20 @@ public class CuentaCobroService {
         return pdf.cuentaCobro(obtener(id));
     }
 
+    /** "Nombre del inquilino - Cuenta de cobro 12.pdf": facil de encontrar al adjuntarlo a mano (WhatsApp, correo). */
+    public static String nombreArchivo(CuentaCobro c) {
+        return NombreArchivo.pdf(c.getInquilino().getNombre(), "Cuenta de cobro", c.getConsecutivo());
+    }
+
+    /** Se compartio por WhatsApp: queda como enviada (no se puede confirmar la entrega, la hace la persona). */
+    @Transactional
+    public CuentaCobro marcarEnviada(Long id) {
+        CuentaCobro c = obtener(id);
+        if (c.getEstado() == EstadoDocumento.BORRADOR) c.setEstado(EstadoDocumento.ENVIADO);
+        c.setEnviadoEn(LocalDateTime.now());
+        return cuentas.save(c);
+    }
+
     /** No es transaccional a proposito: no se retiene una conexion de BD mientras se habla con el servidor SMTP. */
     public CuentaCobro enviar(Long id) {
         if (!enviando.add(id)) {
@@ -135,30 +155,57 @@ public class CuentaCobroService {
         String cuerpo = "Cordial saludo, " + limpiar(c.getInquilino().getNombre()) + ".\n\n"
                 + "Adjuntamos su cuenta de cobro No. " + c.getConsecutivo() + " correspondiente a " + c.getPeriodo() + ".\n\n"
                 + "Cualquier inquietud, escríbanos a " + empresa.email() + ".\n\n" + empresa.nombre();
-        mail.enviarConAdjunto(para, asunto, cuerpo, "cuenta-cobro-" + c.getConsecutivo() + ".pdf", pdf.cuentaCobro(c));
+        mail.enviarConAdjunto(para, asunto, cuerpo, nombreArchivo(c), pdf.cuentaCobro(c));
 
         if (c.getEstado() == EstadoDocumento.BORRADOR) c.setEstado(EstadoDocumento.ENVIADO);
         c.setEnviadoEn(LocalDateTime.now());
         return cuentas.save(c);
     }
 
+    /** Pago recibido hoy por banco. */
     @Transactional
     public CuentaCobro pagar(Long id) {
+        return registrarPago(id, null, MedioPago.BANCO, null).getCuentaCobro();
+    }
+
+    /**
+     * Registra el pago del inquilino con un recibo de caja. La fecha es la del pago real (puede ser anterior a hoy,
+     * nunca futura) y el medio dice si el ingreso entra al banco o a la caja de efectivo.
+     */
+    @Transactional
+    public ReciboCaja registrarPago(Long id, LocalDate fechaPago, MedioPago medio, String observaciones) {
+        LocalDate hoy = LocalDate.now();
+        LocalDate fecha = fechaPago == null ? hoy : fechaPago;
+        if (fecha.isAfter(hoy)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "La fecha del pago no puede ser futura");
+        }
+        MedioPago m0 = medio == null ? MedioPago.BANCO : medio;
         // Actualizacion atomica: si dos clics llegan a la vez, solo uno cambia la fila; el otro recibe 409.
-        if (cuentas.marcarPagada(id, LocalDateTime.now()) == 0) {
+        if (cuentas.marcarPagada(id, fecha.atStartOfDay()) == 0) {
             obtener(id); // 404 si no existe
             throw new ResponseStatusException(HttpStatus.CONFLICT, "La cuenta de cobro ya está pagada");
         }
         CuentaCobro c = obtener(id);
 
+        ReciboCaja r = new ReciboCaja();
+        r.setConsecutivo(recibos.siguienteConsecutivo());
+        r.setFecha(fecha);
+        r.setCuentaCobro(c);
+        r.setValor(c.getTotal());
+        r.setMedio(m0);
+        r.setObservaciones(observaciones == null || observaciones.isBlank() ? null : observaciones.trim());
+        r = recibos.save(r);
+
         MovimientoBanco m = new MovimientoBanco();
-        m.setFecha(LocalDate.now());
-        m.setConcepto("pago de arriendo " + c.getInmueble().getDescripcion() + " (" + c.getInquilino().getNombre() + ")");
+        m.setFecha(fecha);
+        m.setMedio(m0);
+        m.setConcepto("recibo de caja " + r.getConsecutivo() + " - pago de arriendo " + c.getInmueble().getDescripcion()
+                + " (" + c.getInquilino().getNombre() + ")");
         m.setIngreso(c.getTotal());
         m.setAdministracion(c.getValorAdministracion());
         m.setCuentaCobro(c);
         movimientos.save(m);
-        return c;
+        return r;
     }
 
     static YearMonth parsePeriodo(String periodo) {

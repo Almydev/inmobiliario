@@ -27,6 +27,7 @@ public class PropietarioController {
             @NotBlank @Size(max = 30) String documento,
             @Email @Size(max = 150) String email,
             @Size(max = 30) String telefono,
+            @Size(max = 30) String telefono2,
             @Size(max = 80) String banco,
             @Size(max = 30) String tipoCuenta,
             @Size(max = 40) String numeroCuenta,
@@ -67,6 +68,7 @@ public class PropietarioController {
         p.setDocumento(r.documento().trim());
         p.setEmail(vacioANulo(r.email()));
         p.setTelefono(vacioANulo(r.telefono()));
+        p.setTelefono2(vacioANulo(r.telefono2()));
         p.setBanco(vacioANulo(r.banco()));
         p.setTipoCuenta(vacioANulo(r.tipoCuenta()));
         p.setNumeroCuenta(vacioANulo(r.numeroCuenta()));

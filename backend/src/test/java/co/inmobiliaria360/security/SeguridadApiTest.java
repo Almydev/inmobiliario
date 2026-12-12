@@ -75,6 +75,7 @@ class SeguridadApiTest {
     @MockitoBean CarteraService carteraService;
     @MockitoBean ComprobanteEgresoService egresoService;
     @MockitoBean ComprobanteEgresoRepository egresoRepo;
+    @MockitoBean co.inmobiliaria360.repository.ReciboCajaRepository reciboRepo;
 
     private static final java.util.concurrent.atomic.AtomicInteger SECUENCIA = new java.util.concurrent.atomic.AtomicInteger();
 
@@ -118,7 +119,7 @@ class SeguridadApiTest {
                         .content("{\"inmuebleId\":1,\"periodo\":\"2026-10\",\"dias\":99}"))
                 .andExpect(status().isBadRequest());
         mvc.perform(post("/api/comprobantes-egreso").header("Authorization", auth).contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"inmuebleId\":1,\"periodo\":\"2026-10\",\"otrosDescuentos\":-5}"))
+                        .content("{\"inmuebleId\":1,\"periodo\":\"2026-10\",\"descuentos\":[{\"concepto\":\"OTROS\",\"descripcion\":\"x\",\"valor\":-5}]}"))
                 .andExpect(status().isBadRequest());
         verify(egresoService, never()).generar(any(), any(), org.mockito.ArgumentMatchers.anyInt(), any(), any(), any());
     }
@@ -141,7 +142,7 @@ class SeguridadApiTest {
         mvc.perform(post("/api/banco/movimientos").header("Authorization", auth).contentType(MediaType.APPLICATION_JSON)
                         .content("{\"fecha\":\"2026-09-05\",\"concepto\":\"x\",\"gasto\":99999999999999999}"))
                 .andExpect(status().isBadRequest());
-        verify(bancoService, never()).crearManual(any(), any(), any(), any(), any());
+        verify(bancoService, never()).crearManual(any(), any(), any(), any(), any(), any());
     }
 
     @Test

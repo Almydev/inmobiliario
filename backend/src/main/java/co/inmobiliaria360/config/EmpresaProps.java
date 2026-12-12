@@ -11,5 +11,6 @@ public record EmpresaProps(
         String email,
         String beneficiario,
         String beneficiarioDocumento,
+        String cuentaBanco,
         String cuentaTipo,
         String cuentaNumero) {}

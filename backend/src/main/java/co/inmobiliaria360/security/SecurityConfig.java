@@ -78,6 +78,8 @@ public class SecurityConfig {
         cfg.setAllowedOrigins(lista);
         cfg.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
         cfg.setAllowedHeaders(List.of("Authorization", "Content-Type"));
+        // El navegador necesita leer el nombre del PDF ("Nombre - Cuenta de cobro 12.pdf") para descargarlo asi
+        cfg.setExposedHeaders(List.of("Content-Disposition"));
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/api/**", cfg);
         return source;

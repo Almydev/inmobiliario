@@ -37,6 +37,34 @@ class PdfServiceTest {
         assertTrue(t.contains("UN MILLON SETECIENTOS CINCUENTA MIL PESOS"), t);
         assertTrue(t.contains("1.750.000"), t);
         assertTrue(t.contains("Beneficiario Prueba"), t);
+        assertTrue(t.contains("CUENTA DE COBRO"), t);
+        assertTrue(!t.contains("REMISIÓN"), t);
+        assertTrue(t.contains("Bancolombia - Cuenta de ahorros"), t);
+        assertTrue(t.contains("# 00011122233"), t);
+    }
+
+    @Test
+    void elNombreDelArchivoEsElInquilinoYElNumero() {
+        var c = Fixtures.cuentaCobro(12, "Esteban Rincón Osorio");
+        assertEquals("Esteban Rincón Osorio - Cuenta de cobro 12.pdf", CuentaCobroService.nombreArchivo(c));
+        var raro = Fixtures.cuentaCobro(3, "  ACME S.A.S. / sede: \"norte\"?  ");
+        assertEquals("ACME S.A.S. sede norte - Cuenta de cobro 3.pdf", CuentaCobroService.nombreArchivo(raro));
+    }
+
+    @Test
+    void elReciboDeCajaTraeFormaYFechaDelPago() throws Exception {
+        var r = new co.inmobiliaria360.domain.ReciboCaja();
+        r.setConsecutivo(5L);
+        r.setFecha(java.time.LocalDate.of(2026, 12, 1));
+        r.setCuentaCobro(Fixtures.cuentaCobro(9, "ANA PAGADORA"));
+        r.setValor(new java.math.BigDecimal("1750000"));
+        r.setMedio(co.inmobiliaria360.domain.MedioPago.EFECTIVO);
+        String t = texto(pdf.reciboCaja(r));
+        assertTrue(t.contains("RECIBO DE CAJA"), t);
+        assertTrue(t.contains("ANA PAGADORA"), t);
+        assertTrue(t.contains("Efectivo"), t);
+        assertTrue(t.contains("01/12/2026"), t);
+        assertTrue(t.contains("No. 9"), t);
     }
 
     @Test

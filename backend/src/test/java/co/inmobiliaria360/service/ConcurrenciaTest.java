@@ -16,6 +16,7 @@ import co.inmobiliaria360.repository.InmuebleRepository;
 import co.inmobiliaria360.repository.InquilinoRepository;
 import co.inmobiliaria360.repository.MovimientoBancoRepository;
 import co.inmobiliaria360.repository.PropietarioRepository;
+import co.inmobiliaria360.repository.ReciboCajaRepository;
 import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
@@ -57,6 +58,7 @@ class ConcurrenciaTest {
     @Autowired CuentaCobroRepository cuentas;
     @Autowired ComprobanteEgresoRepository egresos;
     @Autowired MovimientoBancoRepository movimientos;
+    @Autowired ReciboCajaRepository recibos;
     @Autowired InmuebleRepository inmuebles;
     @Autowired PropietarioRepository propietarios;
     @Autowired InquilinoRepository inquilinos;
@@ -68,6 +70,7 @@ class ConcurrenciaTest {
     @BeforeEach
     void datos() {
         movimientos.deleteAll();
+        recibos.deleteAll();
         egresos.deleteAll();
         cuentas.deleteAll();
         inmuebles.deleteAll();
@@ -135,6 +138,7 @@ class ConcurrenciaTest {
         assertEquals(HILOS - 1, r[1], "el resto debe recibir 409");
         assertEquals(0, r[2], "no debe haber errores inesperados");
         assertEquals(1, movimientos.count(), "un solo movimiento de banco");
+        assertEquals(1, recibos.count(), "un solo recibo de caja");
     }
 
     @Test

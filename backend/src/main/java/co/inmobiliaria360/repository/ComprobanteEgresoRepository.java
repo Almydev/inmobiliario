@@ -14,7 +14,7 @@ public interface ComprobanteEgresoRepository extends JpaRepository<ComprobanteEg
 
     @Query("""
             select e from ComprobanteEgreso e
-            join fetch e.inmueble i join fetch e.propietario p
+            join fetch e.inmueble i join fetch e.propietario p left join fetch e.descuentos
             where (:periodo = '' or e.periodo = :periodo)
               and (lower(p.nombre) like lower(concat('%', :q, '%'))
                    or lower(i.descripcion) like lower(concat('%', :q, '%')))
@@ -23,15 +23,17 @@ public interface ComprobanteEgresoRepository extends JpaRepository<ComprobanteEg
 
     @Query("""
             select e from ComprobanteEgreso e
-            join fetch e.inmueble i join fetch e.propietario p
+            join fetch e.inmueble i join fetch e.propietario p left join fetch e.descuentos
             where e.id = :id""")
     Optional<ComprobanteEgreso> detalle(@Param("id") Long id);
 
     /** Pasa a PAGADO solo si aun no lo esta. Devuelve 0 si otro clic ya lo pago. */
     @Modifying
-    @Query("update ComprobanteEgreso e set e.estado = co.inmobiliaria360.domain.EstadoDocumento.PAGADO "
+    @Query("update ComprobanteEgreso e set e.estado = co.inmobiliaria360.domain.EstadoDocumento.PAGADO, "
+            + "e.fechaPago = :fecha, e.medioPago = :medio "
             + "where e.id = :id and e.estado <> co.inmobiliaria360.domain.EstadoDocumento.PAGADO")
-    int marcarPagado(@Param("id") Long id);
+    int marcarPagado(@Param("id") Long id, @Param("fecha") java.time.LocalDate fecha,
+                     @Param("medio") co.inmobiliaria360.domain.MedioPago medio);
 
     /** [estado, cantidad, suma] por estado en el periodo. */
     @Query("select e.estado, count(e), coalesce(sum(e.totalPagado), 0) from ComprobanteEgreso e where e.periodo = :periodo group by e.estado")

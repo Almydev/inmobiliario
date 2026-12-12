@@ -12,6 +12,7 @@ public class Inquilino {
     private String documento;
     private String email;
     private String telefono;
+    private String telefono2;
     private String ciudad;
     private String direccion;
     private boolean activo = true;

@@ -1,7 +1,10 @@
 package co.inmobiliaria360.web;
 
 import co.inmobiliaria360.domain.CuentaCobro;
+import co.inmobiliaria360.domain.MedioPago;
+import co.inmobiliaria360.domain.ReciboCaja;
 import co.inmobiliaria360.repository.CuentaCobroRepository;
+import co.inmobiliaria360.repository.ReciboCajaRepository;
 import co.inmobiliaria360.service.CuentaCobroService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.DecimalMin;
@@ -14,10 +17,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
-import org.springframework.http.ContentDisposition;
-import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.validation.annotation.Validated;
@@ -49,40 +49,53 @@ public class CuentaCobroController {
 
     public record ResultadoEnvio(Long id, boolean ok, String mensaje) {}
 
+    /** Pago del inquilino: fecha real del pago (por defecto hoy) y medio (banco o efectivo). */
+    public record PagoRequest(LocalDate fecha, MedioPago medio, @Size(max = 300) String observaciones) {}
+
     public record CuentaCobroDto(Long id, Long consecutivo, LocalDate fecha, String periodo,
                                  Long inmuebleId, String inmueble, Long inquilinoId, String inquilino, String inquilinoEmail,
-                                 String propietario, String concepto, BigDecimal valorArriendo, BigDecimal valorAdministracion,
-                                 BigDecimal otros, BigDecimal total, String estado,
-                                 LocalDateTime enviadoEn, LocalDateTime pagadoEn) {
-        static CuentaCobroDto de(CuentaCobro c) {
+                                 String inquilinoTelefono, String propietario, String concepto, BigDecimal valorArriendo,
+                                 BigDecimal valorAdministracion, BigDecimal otros, BigDecimal total, String estado,
+                                 LocalDateTime enviadoEn, LocalDateTime pagadoEn,
+                                 Long reciboId, Long reciboConsecutivo, String medioPago) {
+        static CuentaCobroDto de(CuentaCobro c, ReciboCaja r) {
             return new CuentaCobroDto(c.getId(), c.getConsecutivo(), c.getFecha(), c.getPeriodo(),
                     c.getInmueble().getId(), c.getInmueble().getDescripcion(),
                     c.getInquilino().getId(), c.getInquilino().getNombre(), c.getInquilino().getEmail(),
-                    c.getPropietario().getNombre(), c.getConcepto(), c.getValorArriendo(), c.getValorAdministracion(),
-                    c.getOtros(), c.getTotal(), c.getEstado().name(), c.getEnviadoEn(), c.getPagadoEn());
+                    c.getInquilino().getTelefono(), c.getPropietario().getNombre(), c.getConcepto(), c.getValorArriendo(),
+                    c.getValorAdministracion(), c.getOtros(), c.getTotal(), c.getEstado().name(), c.getEnviadoEn(), c.getPagadoEn(),
+                    r == null ? null : r.getId(), r == null ? null : r.getConsecutivo(), r == null ? null : r.getMedio().name());
         }
     }
 
     private final CuentaCobroService servicio;
     private final CuentaCobroRepository repo;
+    private final ReciboCajaRepository recibos;
 
-    public CuentaCobroController(CuentaCobroService servicio, CuentaCobroRepository repo) {
+    public CuentaCobroController(CuentaCobroService servicio, CuentaCobroRepository repo, ReciboCajaRepository recibos) {
         this.servicio = servicio;
         this.repo = repo;
+        this.recibos = recibos;
+    }
+
+    private CuentaCobroDto dto(CuentaCobro c) {
+        ReciboCaja r = c.getEstado() == co.inmobiliaria360.domain.EstadoDocumento.PAGADO
+                ? recibos.findByCuentaCobroId(c.getId()).orElse(null) : null;
+        return CuentaCobroDto.de(c, r);
     }
 
     @GetMapping
     @Transactional(readOnly = true)
     public List<CuentaCobroDto> listar(@RequestParam(defaultValue = "") String q,
                                        @RequestParam(defaultValue = "") @Pattern(regexp = "^(\\d{4}-(0[1-9]|1[0-2]))?$") String periodo) {
-        return repo.buscar(q.trim(), periodo).stream().map(CuentaCobroDto::de).toList();
+        return repo.buscar(q.trim(), periodo).stream().map(this::dto).toList();
     }
 
     @PostMapping
     @Transactional
     public ResponseEntity<CuentaCobroDto> generar(@Valid @RequestBody GenerarRequest r) {
         var c = servicio.generar(r.inmuebleId(), r.periodo(), Boolean.TRUE.equals(r.aplicarAdministracion()), r.otros(), r.concepto());
-        return ResponseEntity.status(HttpStatus.CREATED).body(CuentaCobroDto.de(c));
+        return ResponseEntity.status(HttpStatus.CREATED).body(dto(c));
     }
 
     @PostMapping("/generar-mes")
@@ -93,18 +106,19 @@ public class CuentaCobroController {
     @GetMapping("/{id}/pdf")
     public ResponseEntity<byte[]> pdf(@PathVariable Long id) {
         var c = servicio.obtener(id);
-        byte[] bytes = servicio.pdf(id);
-        return ResponseEntity.ok()
-                .contentType(MediaType.APPLICATION_PDF)
-                .header(HttpHeaders.CONTENT_DISPOSITION,
-                        ContentDisposition.inline().filename("cuenta-cobro-" + c.getConsecutivo() + ".pdf").build().toString())
-                .header("X-Content-Type-Options", "nosniff")
-                .body(bytes);
+        return Archivos.pdf(servicio.pdf(id), CuentaCobroService.nombreArchivo(c));
     }
 
     @PostMapping("/{id}/enviar")
     public CuentaCobroDto enviar(@PathVariable Long id) {
-        return CuentaCobroDto.de(servicio.enviar(id));
+        return dto(servicio.enviar(id));
+    }
+
+    /** La cuenta se compartio por WhatsApp desde el navegador: queda registrada como enviada. */
+    @PostMapping("/{id}/whatsapp")
+    @Transactional
+    public CuentaCobroDto whatsapp(@PathVariable Long id) {
+        return dto(servicio.marcarEnviada(id));
     }
 
     @PostMapping("/enviar-lote")
@@ -121,8 +135,12 @@ public class CuentaCobroController {
         return out;
     }
 
+    /** Registra el pago con un recibo de caja. Sin cuerpo: pagado hoy por banco. */
     @PostMapping("/{id}/pagar")
-    public CuentaCobroDto pagar(@PathVariable Long id) {
-        return CuentaCobroDto.de(servicio.pagar(id));
+    @Transactional
+    public CuentaCobroDto pagar(@PathVariable Long id, @Valid @RequestBody(required = false) PagoRequest r) {
+        var recibo = r == null ? servicio.registrarPago(id, null, null, null)
+                : servicio.registrarPago(id, r.fecha(), r.medio(), r.observaciones());
+        return CuentaCobroDto.de(recibo.getCuentaCobro(), recibo);
     }
 }
