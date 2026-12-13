@@ -258,7 +258,7 @@ export default function DocumentosPage({ cfg }) {
                     {fila.estado === 'PAGADO' && cfg.detallePago?.(fila)}
                   </td>
                   <td className="px-4 py-3 text-right text-sm font-medium">
-                    <div className="flex flex-wrap justify-end gap-x-4 gap-y-1">
+                    <div className="flex items-center justify-end gap-x-4 whitespace-nowrap">
                       <button onClick={() => verPdf(fila)} className={boton}>Ver</button>
                       <button onClick={() => descargarPdf(fila)} className={boton}>Descargar</button>
                       {fila.estado !== 'PAGADO' && (
