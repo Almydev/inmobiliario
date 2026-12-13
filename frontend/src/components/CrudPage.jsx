@@ -143,12 +143,16 @@ function Formulario({ titulo, campos, inicial, onGuardar, onCerrar }) {
 
 /**
  * Pagina CRUD generica: listado con busqueda, crear y editar en un modal.
- * `campos`: [{ nombre, etiqueta, tipo?, requerido?, ancho? }]  `columnas`: [{ nombre, etiqueta, formato?, secundario? }] (secundario: campo que se muestra debajo, en gris)
+ * `campos`: [{ nombre, etiqueta, tipo?, requerido?, ancho? }]
+ * `columnas`: [{ nombre, etiqueta, formato?, secundario?, render? }] (secundario: campo que se muestra debajo, en gris;
+ *   render(fila): contenido propio de la celda)
+ * `acciones(fila, recargar)`: botones extra de cada fila. `filtros`: [{ id, texto, prueba(fila) }] (el primero es el inicial).
  */
 export default function CrudPage({
-  titulo, singular, descripcion, endpoint, campos, columnas,
+  titulo, singular, descripcion, endpoint, campos, columnas, acciones, filtros,
   busqueda = 'Buscar por nombre o documento…',
 }) {
+  const [filtro, setFiltro] = useState(filtros?.[0].id)
   const [filas, setFilas] = useState([])
   const [q, setQ] = useState('')
   const [cargando, setCargando] = useState(true)
@@ -172,6 +176,8 @@ export default function CrudPage({
   }, [cargar])
 
   const cerrar = useCallback(() => setEditando(null), [])
+  const prueba = filtros?.find((f) => f.id === filtro)?.prueba
+  const visibles = prueba ? filas.filter(prueba) : filas
 
   async function guardar(valores) {
     const esNuevo = !editando.id
@@ -204,13 +210,31 @@ export default function CrudPage({
         </button>
       </header>
 
-      <input
-        type="search"
-        placeholder={busqueda}
-        value={q}
-        onChange={(e) => setQ(e.target.value)}
-        className={`${input} mt-6 max-w-md`}
-      />
+      <div className="mt-6 flex flex-wrap items-center gap-3">
+        <input
+          type="search"
+          placeholder={busqueda}
+          value={q}
+          onChange={(e) => setQ(e.target.value)}
+          className={`${input} max-w-md`}
+        />
+        {filtros && (
+          <div className="flex flex-wrap gap-1 rounded-xl bg-subtle p-1" role="tablist" aria-label="Filtrar">
+            {filtros.map((f) => (
+              <button
+                key={f.id}
+                role="tab"
+                aria-selected={filtro === f.id}
+                onClick={() => setFiltro(f.id)}
+                className={`rounded-lg px-3 py-1.5 text-sm font-medium transition ${filtro === f.id ? 'bg-surface text-ink shadow-sm' : 'text-ink-soft hover:text-ink'}`}
+              >
+                {f.texto}
+                <span className="ml-1.5 text-xs text-ink-soft/70">{f.prueba ? filas.filter(f.prueba).length : filas.length}</span>
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
 
       {error && <p role="alert" className="mt-4 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700 dark:bg-red-500/10 dark:text-red-300">{error}</p>}
 
@@ -229,18 +253,18 @@ export default function CrudPage({
             {cargando && (
               <tr><td colSpan={columnas.length + 2} className="px-4 py-10 text-center text-ink-soft/70">Cargando…</td></tr>
             )}
-            {!cargando && filas.length === 0 && (
+            {!cargando && visibles.length === 0 && (
               <tr>
                 <td colSpan={columnas.length + 2} className="px-4 py-10 text-center text-ink-soft/70">
-                  {q ? 'Sin resultados para esa búsqueda.' : `Aún no hay registros. Crea el primer ${singular}.`}
+                  {q || filas.length > 0 ? 'Sin resultados para esa búsqueda o filtro.' : `Aún no hay registros. Crea el primer ${singular}.`}
                 </td>
               </tr>
             )}
-            {filas.map((f) => (
+            {visibles.map((f) => (
               <tr key={f.id} className="border-t border-line/40 transition hover:bg-page">
                 {columnas.map((c) => (
                   <td key={c.nombre} className="px-4 py-3">
-                    {formatear(f[c.nombre], c.formato) ?? <span className="text-ink-soft/40">—</span>}
+                    {c.render ? c.render(f) : formatear(f[c.nombre], c.formato) ?? <span className="text-ink-soft/40">—</span>}
                     {c.secundario && f[c.secundario] && (
                       <span className="block text-xs text-ink-soft/70">{f[c.secundario]}</span>
                     )}
@@ -252,9 +276,12 @@ export default function CrudPage({
                   </span>
                 </td>
                 <td className="px-4 py-3 text-right">
-                  <button onClick={() => setEditando(f)} className="text-sm font-medium text-ink-soft transition hover:text-ink">
-                    Editar
-                  </button>
+                  <div className="flex flex-wrap justify-end gap-x-4 gap-y-1 text-sm font-medium">
+                    {acciones?.(f, cargar)}
+                    <button onClick={() => setEditando(f)} className="text-ink-soft transition hover:text-ink">
+                      Editar
+                    </button>
+                  </div>
                 </td>
               </tr>
             ))}

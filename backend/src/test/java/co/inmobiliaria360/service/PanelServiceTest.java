@@ -37,6 +37,7 @@ class PanelServiceTest {
     @Autowired MovimientoBancoRepository movimientos;
     @Autowired ReciboCajaRepository recibos;
     @Autowired InmuebleRepository inmuebles;
+    @Autowired co.inmobiliaria360.repository.OcupacionRepository ocupaciones;
     @Autowired PropietarioRepository propietarios;
     @Autowired InquilinoRepository inquilinos;
     @MockitoBean MailService mail;
@@ -50,6 +51,7 @@ class PanelServiceTest {
         recibos.deleteAll();
         egresos.deleteAll();
         cuentas.deleteAll();
+        ocupaciones.deleteAll();
         inmuebles.deleteAll();
         inquilinos.deleteAll();
         propietarios.deleteAll();

@@ -8,6 +8,8 @@ import co.inmobiliaria360.repository.ReciboCajaRepository;
 import co.inmobiliaria360.service.CuentaCobroService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
@@ -41,7 +43,8 @@ public class CuentaCobroController {
                                  @NotNull @Pattern(regexp = PERIODO, message = "debe tener formato AAAA-MM") String periodo,
                                  Boolean aplicarAdministracion,
                                  @DecimalMin("0.0") BigDecimal otros,
-                                 @Size(max = 300) String concepto) {}
+                                 @Size(max = 300) String concepto,
+                                 @Min(1) @Max(30) Integer dias) {}
 
     public record PeriodoRequest(@NotNull @Pattern(regexp = PERIODO, message = "debe tener formato AAAA-MM") String periodo) {}
 
@@ -57,14 +60,14 @@ public class CuentaCobroController {
                                  String inquilinoTelefono, String propietario, String concepto, BigDecimal valorArriendo,
                                  BigDecimal valorAdministracion, BigDecimal otros, BigDecimal total, String estado,
                                  LocalDateTime enviadoEn, LocalDateTime pagadoEn,
-                                 Long reciboId, Long reciboConsecutivo, String medioPago) {
+                                 Long reciboId, Long reciboConsecutivo, String medioPago, int dias) {
         static CuentaCobroDto de(CuentaCobro c, ReciboCaja r) {
             return new CuentaCobroDto(c.getId(), c.getConsecutivo(), c.getFecha(), c.getPeriodo(),
                     c.getInmueble().getId(), c.getInmueble().getDescripcion(),
                     c.getInquilino().getId(), c.getInquilino().getNombre(), c.getInquilino().getEmail(),
                     c.getInquilino().getTelefono(), c.getPropietario().getNombre(), c.getConcepto(), c.getValorArriendo(),
                     c.getValorAdministracion(), c.getOtros(), c.getTotal(), c.getEstado().name(), c.getEnviadoEn(), c.getPagadoEn(),
-                    r == null ? null : r.getId(), r == null ? null : r.getConsecutivo(), r == null ? null : r.getMedio().name());
+                    r == null ? null : r.getId(), r == null ? null : r.getConsecutivo(), r == null ? null : r.getMedio().name(), c.getDias());
         }
     }
 
@@ -94,7 +97,7 @@ public class CuentaCobroController {
     @PostMapping
     @Transactional
     public ResponseEntity<CuentaCobroDto> generar(@Valid @RequestBody GenerarRequest r) {
-        var c = servicio.generar(r.inmuebleId(), r.periodo(), Boolean.TRUE.equals(r.aplicarAdministracion()), r.otros(), r.concepto());
+        var c = servicio.generar(r.inmuebleId(), r.periodo(), Boolean.TRUE.equals(r.aplicarAdministracion()), r.otros(), r.concepto(), r.dias());
         return ResponseEntity.status(HttpStatus.CREATED).body(dto(c));
     }
 

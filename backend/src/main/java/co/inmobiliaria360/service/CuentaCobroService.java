@@ -3,6 +3,8 @@ package co.inmobiliaria360.service;
 import co.inmobiliaria360.config.EmpresaProps;
 import co.inmobiliaria360.domain.CuentaCobro;
 import co.inmobiliaria360.domain.EstadoDocumento;
+import co.inmobiliaria360.domain.Inmueble;
+import co.inmobiliaria360.domain.Inquilino;
 import co.inmobiliaria360.domain.MedioPago;
 import co.inmobiliaria360.domain.MovimientoBanco;
 import co.inmobiliaria360.domain.ReciboCaja;
@@ -56,17 +58,39 @@ public class CuentaCobroService {
     @Transactional
     public CuentaCobro generar(Long inmuebleId, String periodo, boolean aplicarAdministracion,
                                BigDecimal otros, String concepto) {
-        YearMonth ym = parsePeriodo(periodo);
+        return generar(inmuebleId, periodo, aplicarAdministracion, otros, concepto, null);
+    }
+
+    /** Cuenta de cobro al inquilino actual del inmueble. `dias` (1 a 30, por defecto 30) permite el cobro proporcional. */
+    @Transactional
+    public CuentaCobro generar(Long inmuebleId, String periodo, boolean aplicarAdministracion,
+                               BigDecimal otros, String concepto, Integer dias) {
         var inmueble = inmuebles.findById(inmuebleId)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "El inmueble no existe"));
         if (inmueble.getInquilino() == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "El inmueble no tiene inquilino asignado");
         }
-        if (cuentas.existsByInmuebleIdAndPeriodo(inmuebleId, periodo)) {
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Ya existe una cuenta de cobro de este inmueble para " + periodo);
+        return crear(inmueble, inmueble.getInquilino(), periodo, aplicarAdministracion, otros, concepto, dias);
+    }
+
+    /**
+     * Crea la cuenta para un inquilino dado (el actual, o el que sale al registrar su salida).
+     * Valor del arriendo = canon / 30 x dias; la administracion se calcula sobre ese valor.
+     */
+    CuentaCobro crear(Inmueble inmueble, Inquilino inquilino, String periodo, boolean aplicarAdministracion,
+                      BigDecimal otros, String concepto, Integer dias) {
+        YearMonth ym = parsePeriodo(periodo);
+        int d = dias == null ? 30 : dias;
+        if (d < 1 || d > 30) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Los días a cobrar deben estar entre 1 y 30");
+        }
+        if (cuentas.existsByInmuebleIdAndPeriodoAndInquilinoId(inmueble.getId(), periodo, inquilino.getId())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, yaExiste(inquilino, periodo));
         }
 
-        BigDecimal arriendo = inmueble.getCanon();
+        BigDecimal arriendo = d == 30
+                ? inmueble.getCanon()
+                : inmueble.getCanon().multiply(BigDecimal.valueOf(d)).divide(BigDecimal.valueOf(30), 0, RoundingMode.HALF_UP);
         BigDecimal admin = aplicarAdministracion
                 ? arriendo.multiply(inmueble.getPctAdminCobro()).divide(BigDecimal.valueOf(100), 0, RoundingMode.HALF_UP)
                 : BigDecimal.ZERO;
@@ -77,9 +101,10 @@ public class CuentaCobroService {
         c.setFecha(LocalDate.now());
         c.setPeriodo(periodo);
         c.setInmueble(inmueble);
-        c.setInquilino(inmueble.getInquilino());
+        c.setInquilino(inquilino);
         c.setPropietario(inmueble.getPropietario());
-        c.setConcepto(concepto == null || concepto.isBlank() ? conceptoPorDefecto(ym) : concepto.trim());
+        c.setDias(d);
+        c.setConcepto(concepto == null || concepto.isBlank() ? conceptoPorDefecto(ym, d) : concepto.trim());
         c.setValorArriendo(arriendo);
         c.setValorAdministracion(admin);
         c.setOtros(otrosValor);
@@ -88,9 +113,13 @@ public class CuentaCobroService {
         try {
             return cuentas.save(c);
         } catch (DataIntegrityViolationException e) {
-            // Otro clic u otra pestaña la creó en el mismo instante (índice único inmueble + periodo)
-            throw new ResponseStatusException(HttpStatus.CONFLICT, "Ya existe una cuenta de cobro de este inmueble para " + periodo);
+            // Otro clic u otra pestaña la creó en el mismo instante (índice único inmueble + periodo + inquilino)
+            throw new ResponseStatusException(HttpStatus.CONFLICT, yaExiste(inquilino, periodo));
         }
+    }
+
+    private static String yaExiste(Inquilino inquilino, String periodo) {
+        return "Ya existe una cuenta de cobro de este inmueble para " + periodo + " a nombre de " + inquilino.getNombre();
     }
 
     @Transactional
@@ -99,7 +128,7 @@ public class CuentaCobroService {
         int creadas = 0;
         int omitidas = 0;
         for (var i : inmuebles.activosConInquilino()) {
-            if (cuentas.existsByInmuebleIdAndPeriodo(i.getId(), periodo)) {
+            if (cuentas.existsByInmuebleIdAndPeriodoAndInquilinoId(i.getId(), periodo, i.getInquilino().getId())) {
                 omitidas++;
             } else {
                 generar(i.getId(), periodo, false, null, null);
@@ -217,8 +246,13 @@ public class CuentaCobroService {
     }
 
     static String conceptoPorDefecto(YearMonth ym) {
+        return conceptoPorDefecto(ym, 30);
+    }
+
+    static String conceptoPorDefecto(YearMonth ym, int dias) {
         String mes = ym.getMonth().getDisplayName(TextStyle.FULL, Locale.forLanguageTag("es-CO")).toUpperCase(Locale.ROOT);
-        return "PAGO DE ARRENDAMIENTO DEL MES DE " + mes + " DE " + ym.getYear();
+        String base = "PAGO DE ARRENDAMIENTO DEL MES DE " + mes + " DE " + ym.getYear();
+        return dias == 30 ? base : base + " (" + dias + (dias == 1 ? " DÍA)" : " DÍAS)");
     }
 
     private static String limpiar(String s) {

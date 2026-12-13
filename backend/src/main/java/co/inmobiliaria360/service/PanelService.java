@@ -3,8 +3,10 @@ package co.inmobiliaria360.service;
 import co.inmobiliaria360.repository.ComprobanteEgresoRepository;
 import co.inmobiliaria360.repository.CuentaCobroRepository;
 import co.inmobiliaria360.repository.InmuebleRepository;
+import co.inmobiliaria360.repository.OcupacionRepository;
 import java.math.BigDecimal;
 import java.time.Clock;
+import java.time.LocalDate;
 import java.time.YearMonth;
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -16,6 +18,9 @@ import org.springframework.transaction.annotation.Transactional;
 /** Datos del panel principal: lo que el equipo necesita ver y hacer hoy. */
 @Service
 public class PanelService {
+
+    /** Con cuantos dias de anticipacion se avisa que un contrato esta por vencer. */
+    static final int DIAS_AVISO_CONTRATO = 30;
 
     public record Cobro(int emitidas, BigDecimal valorEmitido, int pagadas, BigDecimal valorRecaudado,
                         int porCobrar, BigDecimal valorPorCobrar, int sinEnviar, int porcentajeRecaudo) {}
@@ -35,15 +40,17 @@ public class PanelService {
     private final CuentaCobroRepository cuentas;
     private final ComprobanteEgresoRepository egresos;
     private final InmuebleRepository inmuebles;
+    private final OcupacionRepository ocupaciones;
     private final CarteraService carteraService;
     private final BancoService bancoService;
     private final Clock reloj;
 
     public PanelService(CuentaCobroRepository cuentas, ComprobanteEgresoRepository egresos, InmuebleRepository inmuebles,
-                        CarteraService carteraService, BancoService bancoService, Clock reloj) {
+                        OcupacionRepository ocupaciones, CarteraService carteraService, BancoService bancoService, Clock reloj) {
         this.cuentas = cuentas;
         this.egresos = egresos;
         this.inmuebles = inmuebles;
+        this.ocupaciones = ocupaciones;
         this.carteraService = carteraService;
         this.bancoService = bancoService;
         this.reloj = reloj;
@@ -86,6 +93,16 @@ public class PanelService {
         List<Alerta> alertas = new ArrayList<>();
         if (cartera.inquilinosEnMora() > 0) {
             alertas.add(new Alerta("alta", cartera.inquilinosEnMora() + " inquilino(s) en mora por un total vencido de " + pesos(cartera.totalVencido()), "/cartera"));
+        }
+        LocalDate hoy = LocalDate.now(reloj);
+        var contratos = ocupaciones.contratosQueVencenHasta(hoy.plusDays(DIAS_AVISO_CONTRATO));
+        long vencidos = contratos.stream().filter(o -> o.getFinContrato().isBefore(hoy)).count();
+        long porVencer = contratos.size() - vencidos;
+        if (vencidos > 0) {
+            alertas.add(new Alerta("alta", vencidos + " contrato(s) de arrendamiento vencido(s) con el inquilino aún en el inmueble: renueva la fecha o registra la salida", "/inmuebles"));
+        }
+        if (porVencer > 0) {
+            alertas.add(new Alerta("media", porVencer + " contrato(s) de arrendamiento vence(n) en los próximos " + DIAS_AVISO_CONTRATO + " días", "/inmuebles"));
         }
         if (sinCuenta > 0) {
             alertas.add(new Alerta("media", sinCuenta + " inmueble(s) con inquilino aún sin cuenta de cobro este mes", "/cuentas-cobro"));

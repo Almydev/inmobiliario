@@ -14,7 +14,13 @@ function ModalNueva(props) {
       filtro={conInquilino}
       etiquetaInmueble={(i, m) => `${i.descripcion} · ${i.inquilinoNombre} · ${m.format(i.canon)}`}
       ayudaVacio="Solo aparecen inmuebles activos con inquilino asignado."
-      campos={[{ nombre: 'aplicarAdministracion', tipo: 'checkbox', etiqueta: 'Sumar el % de administración del inmueble al cobro', inicial: false }]}
+      campos={[
+        {
+          nombre: 'dias', tipo: 'number', etiqueta: 'Días a cobrar', inicial: 30, min: 1, max: 30,
+          ayuda: 'Mes completo = 30. Si el inquilino entró o salió a mitad de mes, pon los días que corresponden: se cobra canon ÷ 30 × días.',
+        },
+        { nombre: 'aplicarAdministracion', tipo: 'checkbox', etiqueta: 'Sumar el % de administración del inmueble al cobro', inicial: false },
+      ]}
     />
   )
 }
@@ -50,6 +56,8 @@ const cfg = {
     conObservaciones: true,
     exito: (f, r) => `Pago de la cuenta No. ${f.consecutivo} registrado con el recibo de caja No. ${r.reciboConsecutivo}.`,
   },
+  detalleTotal: (f) =>
+    f.dias < 30 && <span className="block text-xs font-normal text-ink-soft/70">Proporcional: {f.dias} día{f.dias === 1 ? '' : 's'}</span>,
   detallePago: (f) =>
     f.reciboId && (
       <button onClick={() => descargarRecibo(f).catch(() => {})} className="mt-1 block text-xs font-medium text-ink-soft underline-offset-2 hover:text-ink hover:underline">

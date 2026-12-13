@@ -12,7 +12,7 @@ import org.springframework.data.repository.query.Param;
 
 public interface CuentaCobroRepository extends JpaRepository<CuentaCobro, Long> {
 
-    boolean existsByInmuebleIdAndPeriodo(Long inmuebleId, String periodo);
+    boolean existsByInmuebleIdAndPeriodoAndInquilinoId(Long inmuebleId, String periodo, Long inquilinoId);
 
     @Query("""
             select c from CuentaCobro c
@@ -42,6 +42,16 @@ public interface CuentaCobroRepository extends JpaRepository<CuentaCobro, Long> 
             where c.estado <> co.inmobiliaria360.domain.EstadoDocumento.PAGADO
             order by c.periodo, c.consecutivo""")
     List<CuentaCobro> pendientes();
+
+    @Query("""
+            select c from CuentaCobro c
+            join fetch c.inmueble i
+            where c.inquilino.id = :inquilinoId and c.estado <> co.inmobiliaria360.domain.EstadoDocumento.PAGADO
+            order by c.periodo, c.consecutivo""")
+    List<CuentaCobro> pendientesDeInquilino(@Param("inquilinoId") Long inquilinoId);
+
+    @Query("select distinct c.periodo from CuentaCobro c where c.inmueble.id = :inmuebleId and c.inquilino.id = :inquilinoId")
+    List<String> periodosDe(@Param("inmuebleId") Long inmuebleId, @Param("inquilinoId") Long inquilinoId);
 
     /** [estado, cantidad, suma] por estado en el periodo. */
     @Query("select c.estado, count(c), coalesce(sum(c.total), 0) from CuentaCobro c where c.periodo = :periodo group by c.estado")

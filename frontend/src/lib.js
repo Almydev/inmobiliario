@@ -19,6 +19,12 @@ export function nombreMes(periodo) {
 export const fechaCorta = (iso) =>
   iso ? new Date(`${iso}T00:00:00`).toLocaleDateString('es-CO', { day: '2-digit', month: 'short', year: 'numeric' }) : ''
 
+/** Dias que faltan para una fecha ISO (negativo si ya paso); null si no hay fecha. */
+export function diasHasta(iso) {
+  if (!iso) return null
+  return Math.round((new Date(`${iso}T00:00:00`) - new Date(`${hoy()}T00:00:00`)) / 86400000)
+}
+
 /** Guarda un Blob en Descargas con el nombre indicado. */
 export function descargar(blob, nombre) {
   const url = URL.createObjectURL(blob)
