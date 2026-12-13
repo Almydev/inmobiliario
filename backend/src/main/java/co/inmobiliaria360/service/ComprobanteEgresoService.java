@@ -19,8 +19,10 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.YearMonth;
 import java.time.format.TextStyle;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -97,17 +99,25 @@ public class ComprobanteEgresoService {
         }
     }
 
-    /** Un comprobante (30 dias) por cada cuenta de cobro ya pagada en el periodo que aun no tenga el suyo. */
+    /**
+     * Un comprobante por cada inmueble con cuentas de cobro pagadas en el periodo que aun no tenga ninguno.
+     * Los dias son los cobrados al inquilino (30 si fue el mes completo; si en el mes hubo salida y entrada,
+     * la suma de ambas cuentas, hasta 30).
+     */
     @Transactional
     public ResultadoMes generarMes(String periodo) {
         CuentaCobroService.parsePeriodo(periodo);
+        Map<Long, Integer> diasPorInmueble = new LinkedHashMap<>();
+        for (var c : cuentas.porPeriodoYEstado(periodo, EstadoDocumento.PAGADO)) {
+            diasPorInmueble.merge(c.getInmueble().getId(), c.getDias(), Integer::sum);
+        }
         int creados = 0;
         int omitidos = 0;
-        for (var c : cuentas.porPeriodoYEstado(periodo, EstadoDocumento.PAGADO)) {
-            if (egresos.existsByInmuebleIdAndPeriodoAndDias(c.getInmueble().getId(), periodo, 30)) {
+        for (var e : diasPorInmueble.entrySet()) {
+            if (egresos.existsByInmuebleIdAndPeriodo(e.getKey(), periodo)) {
                 omitidos++;
             } else {
-                generar(c.getInmueble().getId(), periodo, 30, null, null, null);
+                generar(e.getKey(), periodo, Math.min(30, e.getValue()), null, null, null);
                 creados++;
             }
         }

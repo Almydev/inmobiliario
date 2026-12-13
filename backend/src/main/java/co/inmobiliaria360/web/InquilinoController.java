@@ -2,6 +2,7 @@ package co.inmobiliaria360.web;
 
 import co.inmobiliaria360.domain.Inquilino;
 import co.inmobiliaria360.repository.InquilinoRepository;
+import co.inmobiliaria360.repository.OcupacionRepository;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
@@ -33,9 +34,11 @@ public class InquilinoController {
             Boolean activo) {}
 
     private final InquilinoRepository repo;
+    private final OcupacionRepository ocupaciones;
 
-    public InquilinoController(InquilinoRepository repo) {
+    public InquilinoController(InquilinoRepository repo, OcupacionRepository ocupaciones) {
         this.repo = repo;
+        this.ocupaciones = ocupaciones;
     }
 
     @GetMapping
@@ -57,6 +60,14 @@ public class InquilinoController {
             var otro = repo.findByDocumento(req.documento().trim());
             if (otro.isPresent() && !otro.get().getId().equals(id)) {
                 return ResponseEntity.status(HttpStatus.CONFLICT).body(new AuthController.Error("Ya existe un inquilino con ese documento"));
+            }
+            if (Boolean.FALSE.equals(req.activo()) && i.isActivo()) {
+                var ocupa = ocupaciones.abiertasDeInquilino(id);
+                if (!ocupa.isEmpty()) {
+                    return ResponseEntity.status(HttpStatus.CONFLICT).body(new AuthController.Error(
+                            "No se puede desactivar: primero registra su salida de " + ocupa.stream()
+                                    .map(o -> o.getInmueble().getDescripcion()).collect(java.util.stream.Collectors.joining(", "))));
+                }
             }
             return ResponseEntity.ok(repo.save(aplicar(i, req)));
         }).orElseGet(() -> ResponseEntity.notFound().build());

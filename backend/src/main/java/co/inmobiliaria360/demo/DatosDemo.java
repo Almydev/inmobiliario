@@ -10,6 +10,7 @@ import co.inmobiliaria360.repository.ComprobanteEgresoRepository;
 import co.inmobiliaria360.repository.CuentaCobroRepository;
 import co.inmobiliaria360.repository.InmuebleRepository;
 import co.inmobiliaria360.repository.InquilinoRepository;
+import co.inmobiliaria360.repository.OcupacionRepository;
 import co.inmobiliaria360.repository.MovimientoBancoRepository;
 import co.inmobiliaria360.repository.PropietarioRepository;
 import co.inmobiliaria360.repository.ReciboCajaRepository;
@@ -17,6 +18,7 @@ import co.inmobiliaria360.service.BancoService;
 import co.inmobiliaria360.service.ComprobanteEgresoService;
 import co.inmobiliaria360.service.CarteraService;
 import co.inmobiliaria360.service.CuentaCobroService;
+import co.inmobiliaria360.service.OcupacionService;
 import co.inmobiliaria360.service.PanelService;
 import java.math.BigDecimal;
 import java.time.LocalDate;
@@ -53,6 +55,8 @@ public class DatosDemo implements ApplicationRunner {
     private final ComprobanteEgresoRepository egresos;
     private final MovimientoBancoRepository movimientos;
     private final ReciboCajaRepository recibos;
+    private final OcupacionRepository ocupaciones;
+    private final OcupacionService ocupacionService;
     private final CuentaCobroService cuentaService;
     private final ComprobanteEgresoService egresoService;
     private final BancoService bancoService;
@@ -63,7 +67,8 @@ public class DatosDemo implements ApplicationRunner {
 
     public DatosDemo(PropietarioRepository propietarios, InquilinoRepository inquilinos, InmuebleRepository inmuebles,
                      CuentaCobroRepository cuentas, ComprobanteEgresoRepository egresos, MovimientoBancoRepository movimientos,
-                     ReciboCajaRepository recibos, CuentaCobroService cuentaService, ComprobanteEgresoService egresoService, BancoService bancoService,
+                     ReciboCajaRepository recibos, OcupacionRepository ocupaciones, OcupacionService ocupacionService,
+                     CuentaCobroService cuentaService, ComprobanteEgresoService egresoService, BancoService bancoService,
                      PanelService panelService, CarteraService carteraService,
                      TransactionTemplate tx, @org.springframework.beans.factory.annotation.Value("${app.seed.limpiar:false}") boolean limpiar) {
         this.propietarios = propietarios;
@@ -73,6 +78,8 @@ public class DatosDemo implements ApplicationRunner {
         this.egresos = egresos;
         this.movimientos = movimientos;
         this.recibos = recibos;
+        this.ocupaciones = ocupaciones;
+        this.ocupacionService = ocupacionService;
         this.cuentaService = cuentaService;
         this.egresoService = egresoService;
         this.bancoService = bancoService;
@@ -187,6 +194,7 @@ public class DatosDemo implements ApplicationRunner {
                 || (m.getComprobanteEgreso() != null && ids.contains(m.getComprobanteEgreso().getInmueble().getId()))).toList());
         recibos.deleteAll(recibos.findAll().stream().filter(r -> ids.contains(r.getCuentaCobro().getInmueble().getId())).toList());
         egresos.deleteAll(egresos.findAll().stream().filter(e -> ids.contains(e.getInmueble().getId())).toList());
+        ocupaciones.deleteAll(ocupaciones.findAll().stream().filter(o -> ids.contains(o.getInmueble().getId())).toList());
         cuentas.deleteAll(cuentas.findAll().stream().filter(c -> ids.contains(c.getInmueble().getId())).toList());
         inmuebles.deleteAll(demoInmuebles);
         inquilinos.deleteAll(inquilinos.findAll().stream().filter(i -> i.getEmail() != null && i.getEmail().endsWith(DOMINIO)).toList());
@@ -238,10 +246,15 @@ public class DatosDemo implements ApplicationRunner {
         m.setDireccion(direccion);
         m.setCiudad("La Ceja - Antioquia");
         m.setPropietario(p);
-        m.setInquilino(i);
         m.setCanon(new BigDecimal(canon));
         m.setPctAdminCobro(new BigDecimal(pctCobro));
         m.setPctAdminEgreso(new BigDecimal(pctEgreso));
-        return inmuebles.save(m);
+        m = inmuebles.save(m);
+        // Contratos de un año; el de Casa Villalaura vence en 20 dias para ver el aviso del panel
+        LocalDate ingreso = descripcion.contains("Villalaura")
+                ? LocalDate.now().plusDays(20).minusYears(1)
+                : LocalDate.now().minusMonths(2 + descripcion.length() % 6);
+        ocupacionService.asignar(m.getId(), i.getId(), ingreso, ingreso.plusYears(1), true);
+        return m;
     }
 }

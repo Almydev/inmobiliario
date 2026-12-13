@@ -12,6 +12,8 @@ public interface ComprobanteEgresoRepository extends JpaRepository<ComprobanteEg
 
     boolean existsByInmuebleIdAndPeriodoAndDias(Long inmuebleId, String periodo, int dias);
 
+    boolean existsByInmuebleIdAndPeriodo(Long inmuebleId, String periodo);
+
     @Query("""
             select e from ComprobanteEgreso e
             join fetch e.inmueble i join fetch e.propietario p left join fetch e.descuentos
