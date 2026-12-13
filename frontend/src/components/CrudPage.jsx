@@ -276,7 +276,7 @@ export default function CrudPage({
                   </span>
                 </td>
                 <td className="px-4 py-3 text-right">
-                  <div className="flex flex-wrap justify-end gap-x-4 gap-y-1 text-sm font-medium">
+                  <div className="flex items-center justify-end gap-x-4 whitespace-nowrap text-sm font-medium">
                     {acciones?.(f, cargar)}
                     <button onClick={() => setEditando(f)} className="text-ink-soft transition hover:text-ink">
                       Editar
